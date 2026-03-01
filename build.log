@@ -1,0 +1,46 @@
+
+> mergeme@0.1.0 build
+> next build
+
+▲ Next.js 16.1.6 (Turbopack)
+- Environments: .env
+- Experiments (use with caution):
+  · optimizePackageImports
+
+  Creating an optimized production build ...
+(node:30928) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/CODE/Projects/Hackathon/Hackathon%20-%20MergeMe/tailwind.config.ts?id=1772370449173 is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to D:\CODE\Projects\Hackathon\Hackathon - MergeMe\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Error: Cannot apply unknown utility class `focus:ring-opacity-50`
+    [2m[at onInvalidCandidate (D:\CODE\Projects\Hackathon\Hackathon - MergeMe\node_modules\tailwindcss\dist\lib.js:21:1511)][0m
+    [2m[at Ee (D:\CODE\Projects\Hackathon\Hackathon - MergeMe\node_modules\tailwindcss\dist\lib.js:16:37066)][0m
+    [2m[at D:\CODE\Projects\Hackathon\Hackathon - MergeMe\node_modules\tailwindcss\dist\lib.js:21:355][0m
+    [2m[at Pr (D:\CODE\Projects\Hackathon\Hackathon - MergeMe\node_modules\tailwindcss\dist\lib.js:3:1733)][0m
+    [2m[at _ (D:\CODE\Projects\Hackathon\Hackathon - MergeMe\node_modules\tailwindcss\dist\lib.js:3:1377)][0m
+    [2m[at Te (D:\CODE\Projects\Hackathon\Hackathon - MergeMe\node_modules\tailwindcss\dist\lib.js:21:172)][0m
+    [2m[at pn (D:\CODE\Projects\Hackathon\Hackathon - MergeMe\node_modules\tailwindcss\dist\lib.js:38:294)][0m
+    [2m[at async dn (D:\CODE\Projects\Hackathon\Hackathon - MergeMe\node_modules\tailwindcss\dist\lib.js:38:631)][0m
+    [2m[at async Xr (D:\CODE\Projects\Hackathon\Hackathon - MergeMe\node_modules\@tailwindcss\node\dist\index.js:10:3417)][0m
+    [2m[at async N (D:\CODE\Projects\Hackathon\Hackathon - MergeMe\node_modules\@tailwindcss\postcss\dist\index.js:10:3979)][0m
+
+> Build error occurred
+Error: Turbopack build failed with 1 errors:
+./src/app/globals.css
+Error evaluating Node.js code
+CssSyntaxError: tailwindcss: D:\CODE\Projects\Hackathon\Hackathon - MergeMe\src\app\globals.css:1:1: Cannot apply unknown utility class `focus:ring-opacity-50`
+    at Input.error (node_modules/postcss/lib/input.js:135:16) [D:\CODE\Projects\Hackathon\Hackathon - MergeMe\.next\build\chunks\node_modules_fe693df6._.js:4651:22]
+    at Root.error (node_modules/postcss/lib/node.js:146:32) [D:\CODE\Projects\Hackathon\Hackathon - MergeMe\.next\build\chunks\node_modules_fe693df6._.js:928:38]
+    [at Object.Once (D:\CODE\Projects\Hackathon\Hackathon - MergeMe\node_modules\@tailwindcss\postcss\dist\index.js:10:6913)]
+    at async LazyResult.runAsync (node_modules/postcss/lib/lazy-result.js:293:11) [D:\CODE\Projects\Hackathon\Hackathon - MergeMe\.next\build\chunks\node_modules_fe693df6._.js:6206:21]
+    at async transform (turbopack:///[turbopack-node]/transforms/postcss.ts:70:34) [D:\CODE\Projects\Hackathon\Hackathon - MergeMe\.next\build\chunks\[root-of-the-server]__51225daf._.js:146:36]
+    at async run (turbopack:///[turbopack-node]/ipc/evaluate.ts:92:23) [D:\CODE\Projects\Hackathon\Hackathon - MergeMe\.next\build\chunks\[root-of-the-server]__974941ed._.js:443:31]
+
+Import trace:
+  Client Component Browser:
+    ./src/app/globals.css [Client Component Browser]
+    ./src/app/layout.tsx [Server Component]
+
+
+    at async transform (turbopack:///[turbopack-node]/transforms/postcss.ts:70:34) [D:\CODE\Projects\Hackathon\Hackathon - MergeMe\.next\build\chunks\[root-of-the-server]__51225daf._.js:146:36])
+    at async run (turbopack:///[turbopack-node]/ipc/evaluate.ts:92:23) [D:\CODE\Projects\Hackathon\Hackathon - MergeMe\.next\build\chunks\[root-of-the-server]__974941ed._.js:443:31])

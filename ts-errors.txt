@@ -1,0 +1,7 @@
+prisma.config.ts(12,5): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+src/app/app/bookmarks/page.tsx(41,64): error TS2322: Type '{ owner: { name: string | null; image: string | null; }; requiredSkills: { id: string; name: string; weight: number; projectId: string; }[]; _count: { applicants: number; }; } & { id: string; createdAt: Date; ... 4 more ...; ownerId: string; }' is not assignable to type 'ProjectType'.
+  The types of 'owner.name' are incompatible between these types.
+    Type 'string | null' is not assignable to type 'string'.
+      Type 'null' is not assignable to type 'string'.
+src/app/app/profile/[userId]/page.tsx(23,7): error TS2367: This comparison appears to be unintentional because the types 'PrivacyLevel' and '"ANONYMOUS"' have no overlap.

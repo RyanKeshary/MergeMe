@@ -1,0 +1,1263 @@
+============================================================================================
+MERGEME: FULL-STACK WEBSITE GENERATION PROMPT
+============================================================================================
+
+You are an expert full-stack developer. Build me a complete, production-ready web application called "MergeMe" from scratch. MergeMe is a campus-only builder directory and "Help Wanted" board — a platform that connects college students who want to build projects or enter hackathons with teammates who have complementary tech stacks. The platform prioritizes **strong personal profiles** (skills, roles, social/proof-of-work links, availability) and **fast, trustworthy discovery**, then matches people ↔ projects with a transparent scoring breakdown.
+
+The platform has two core deliverables: (1) a visually stunning, high-conversion landing page with an aesthetic hero section, and (2) a full-stack web application with rich personal profiles (including social links like GitHub, LinkedIn, X, and Portfolio), project postings, filtering, weighted skill-matching, bookmarks, applications, and in-app notifications.
+
+Follow every instruction below to the letter. Do not skip any detail. Do not simplify. Build everything described.
+
+============================================================================================
+SECTION 1: TECH STACK — EXACT VERSIONS AND PACKAGES
+============================================================================================
+
+Framework & Language:
+- Next.js 14+ using the App Router (NOT Pages Router). Use the `src/` directory structure. Use TypeScript 5.x throughout — no plain JavaScript files anywhere. Use the import alias `@/*` mapping to `src/*`.
+
+Styling:
+- Tailwind CSS 3.4+ for all styling. No CSS modules, no styled-components. Configure a custom theme in `tailwind.config.ts` with the exact design tokens specified in the Design System section below.
+
+Animation:
+- Framer Motion 11.x for all animations: entrance animations, hover effects, scroll-triggered reveals, and micro-interactions. Use Framer Motion's `motion` components, `useInView`, `useScroll`, `useTransform`, `variants`, `whileInView`, `whileHover`, and `AnimatePresence`.
+- Lenis (latest, from `@studio-freight/lenis`) for smooth scrolling on the landing page only.
+
+Database:
+- Prisma ORM 5.x as the database client. Use `@prisma/client` for runtime and `prisma` as a dev dependency.
+- PostgreSQL 16+ as the database. The connection string will be provided via the `DATABASE_URL` environment variable.
+
+Authentication:
+- NextAuth.js 4.x with the `@next-auth/prisma-adapter` for session/user persistence in PostgreSQL. Use the Google OAuth provider. Gate sign-in to college email addresses only (emails must end with `@college.edu`). Store sessions in the database via the Prisma adapter.
+
+Exact install commands:
+```
+npx -y create-next-app@latest mergeme --typescript --tailwind --eslint --app --src-dir --import-alias "@/*" --use-npm
+cd mergeme
+npm install framer-motion @studio-freight/lenis lucide-react
+npm install @prisma/client
+npm install -D prisma
+npm install next-auth @next-auth/prisma-adapter
+npm install -D @types/node @types/react ts-node
+npx prisma init --datasource-provider postgresql
+```
+
+============================================================================================
+SECTION 2: DESIGN SYSTEM — EXACT COLORS, FONTS, TOKENS
+============================================================================================
+
+This application uses a dark, modern, developer-focused aesthetic. Every component must follow these tokens:
+
+Color Palette:
+- Background gradient: linear-gradient from `#0a0a0a` (top) to `#1a1a2e` (bottom). Apply this to the `<body>` or root layout.
+- Primary accent (neon green): `#00ff9d` — used for CTA buttons, active states, glow effects, skill tag borders, match score highlights.
+- Secondary accent (magenta/pink): `#ff00ff` — used for secondary highlights, hover states, decorative elements, and connection lines on the landing page.
+- Text primary: `#ffffff` — all headings and body text on dark backgrounds.
+- Text muted/secondary: `#a0a0b0` — subtitles, descriptions, metadata text.
+- Card background: `rgba(255, 255, 255, 0.05)` combined with `backdrop-blur-xl` (glassmorphism effect). All cards must have a subtle `border: 1px solid rgba(255, 255, 255, 0.1)`.
+- Success green: `#22c55e` — for accepted matches, positive states.
+- Warning amber: `#f59e0b` — for pending states.
+- Error red: `#ef4444` — for declined matches, errors, the "X" in the problem section.
+
+Typography:
+- Primary font: "Inter" from Google Fonts, loaded via `next/font/google` in the root layout. Use `font-display: swap`.
+- Display font (for hero headings only): "Outfit" from Google Fonts, also loaded via `next/font/google`.
+- Font sizes: Hero heading: `text-5xl md:text-7xl`, Section headings: `text-3xl md:text-5xl`, Subheadings: `text-xl md:text-2xl`, Body: `text-base`, Small/metadata: `text-sm`.
+
+Border Radius:
+- Cards: `rounded-xl` (12px).
+- Buttons: `rounded-lg` (8px).
+- Skill tag pills: `rounded-full`.
+- Input fields: `rounded-lg` (8px).
+
+Shadows & Glow Effects:
+- CTA button glow: `box-shadow: 0 0 20px rgba(0,255,157,0.3)` pulsing to `0 0 60px rgba(0,255,157,0.6)` and back, on an infinite 2-second loop via Framer Motion.
+- Card hover glow: On hover, cards gain `box-shadow: 0 0 40px rgba(0,255,157,0.2), inset 0 0 30px rgba(0,255,157,0.05)` with a 0.3s transition. Add a subtle border color transition from `border-white/10` to `border-neon-green/30`.
+- Neon text glow on hero heading: `text-shadow: 0 0 40px rgba(0,255,157,0.3), 0 0 80px rgba(0,255,157,0.15)`.
+- Active nav item glow: Left border `3px solid #00ff9d` with `box-shadow: -4px 0 15px rgba(0,255,157,0.3)`.
+- Score highlight glow: Match percentages use `text-shadow: 0 0 20px currentColor` to glow in their tier color.
+
+Advanced Visual Effects:
+- **Animated gradient mesh background:** On the landing page and login page, render 3-4 large blurry gradient blobs (neon green, magenta, dark blue) using absolutely positioned divs with `w-[600px] h-[600px] rounded-full blur-[120px] opacity-20`. Animate them slowly drifting with Framer Motion (random x/y translation over 15-25s, infinite loop, easeInOut). They must be behind all content (`z-0`) with `pointer-events-none`.
+- **Subtle grain/noise texture overlay:** Add a CSS-only noise overlay using a `background-image` with a tiny repeating SVG grain pattern at ~3% opacity on top of the body. This adds depth and prevents flat digital look. Use `mix-blend-mode: overlay`.
+- **Glassmorphism depth layers:** Cards are NOT flat. Use layered glassmorphism: `bg-gradient-to-br from-white/[0.07] to-white/[0.02]` + `backdrop-blur-xl` + border `border-white/10` + subtle inner highlight `shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]`.
+- **Aurora/Northern-lights effect on hero:** Behind the hero text, render an animated aurora using 2 overlapping gradient divs that slowly rotate and shift hue. Use CSS `@keyframes aurora { 0% { transform: rotate(0deg) scale(1.5); } 50% { transform: rotate(180deg) scale(1.2); } 100% { transform: rotate(360deg) scale(1.5); } }` with `mix-blend-mode: screen` and very low opacity (~10%). Colors: neon green and magenta.
+- **Cursor glow (desktop only):** On the landing page, add a subtle radial gradient that follows the cursor (`onMouseMove` handler). Use a `div` with `pointer-events-none fixed w-[400px] h-[400px] rounded-full bg-neon-green/5 blur-[80px]` that translates to cursor position with a slight lag (use `motion.div` with `animate` and `transition: { type: 'spring', damping: 30 }`).
+- **Particle field on hero:** Render 30-50 small dots (2-4px circles) on the hero background using absolute positioning. Each particle has a random position, random opacity (0.1-0.4), and drifts slowly upward/diagonally with Framer Motion infinite animations (random duration 8-20s). Some particles pulse in size (1px to 3px). Use `pointer-events-none`. On mobile, reduce to 15-20 particles.
+
+Tailwind Config Additions — `tailwind.config.ts` (COMPLETE):
+```typescript
+import type { Config } from 'tailwindcss';
+
+const config: Config = {
+  content: ['./src/**/*.{ts,tsx}'],
+  theme: {
+    extend: {
+      colors: {
+        neon: { green: '#00ff9d', magenta: '#ff00ff' },
+        dark: { 900: '#0a0a0a', 800: '#1a1a2e', 700: '#2a2a3e' },
+        muted: '#a0a0b0',
+      },
+      fontFamily: {
+        sans: ['var(--font-inter)', 'system-ui', 'sans-serif'],
+        display: ['var(--font-outfit)', 'system-ui', 'sans-serif'],
+      },
+      borderRadius: {
+        xl: '12px',
+        lg: '8px',
+      },
+      animation: {
+        aurora: 'aurora 20s ease-in-out infinite',
+        shimmer: 'shimmer 3s linear infinite',
+        grain: 'grain 0.5s steps(1) infinite',
+      },
+      keyframes: {
+        aurora: {
+          '0%': { transform: 'rotate(0deg) scale(1.5)' },
+          '50%': { transform: 'rotate(180deg) scale(1.2)' },
+          '100%': { transform: 'rotate(360deg) scale(1.5)' },
+        },
+        shimmer: {
+          '0%': { backgroundPosition: '-200% 0' },
+          '100%': { backgroundPosition: '200% 0' },
+        },
+        grain: {
+          '0%, 100%': { transform: 'translate(0, 0)' },
+          '10%': { transform: 'translate(-5%, -10%)' },
+          '30%': { transform: 'translate(3%, -15%)' },
+          '50%': { transform: 'translate(12%, 9%)' },
+          '70%': { transform: 'translate(9%, 4%)' },
+          '90%': { transform: 'translate(-1%, 7%)' },
+        },
+      },
+    },
+  },
+  plugins: [],
+};
+export default config;
+```
+
+Global Styles — `src/app/globals.css` (COMPLETE):
+```css
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Root dark background gradient */
+html, body {
+  background: linear-gradient(180deg, #0a0a0a 0%, #1a1a2e 100%);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Grain/noise texture overlay (CSS-only) */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0.03;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 256px 256px;
+}
+
+/* Custom scrollbar (dark theme) */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 255, 157, 0.3);
+}
+
+/* Hide scrollbar for horizontal scroll strips */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Skeleton shimmer gradient */
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.03) 0%,
+    rgba(255, 255, 255, 0.08) 50%,
+    rgba(255, 255, 255, 0.03) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 3s linear infinite;
+}
+
+/* Focus ring utility */
+.focus-ring {
+  @apply outline-none ring-1 ring-neon-green/50 border-neon-green;
+}
+```
+
+Next.js Config — `next.config.js` (COMPLETE):
+```javascript
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'lh3.googleusercontent.com', // Google OAuth profile pictures
+      },
+    ],
+  },
+  experimental: {
+    optimizePackageImports: ['framer-motion'], // Tree-shake Framer Motion
+  },
+};
+
+module.exports = nextConfig;
+```
+
+============================================================================================
+SECTION 2B: ANIMATION & AESTHETIC PHILOSOPHY
+============================================================================================
+
+THIS APPLICATION MUST FEEL ALIVE. Every surface, every interaction, every transition should feel crafted and intentional. The aesthetic is: dark, futuristic, glowing, immersive — think Vercel's website meets a cyberpunk dashboard. The user should feel like they're using something premium and cutting-edge.
+
+Animation Philosophy — follow ALL of these rules:
+1. **Nothing appears instantly.** Every element that enters the viewport must animate in. Use `whileInView` with `once: true` for scroll sections, `pageEnter` for page loads, `staggerContainer` for lists/grids.
+2. **Every card is interactive.** All cards are `motion.div` with `cardHover` — they lift (y: -8), glow, and shift border color on hover. This is NOT optional.
+3. **Every button responds to touch.** All buttons use `whileHover: { scale: 1.05 }` and `whileTap: { scale: 0.95 }`. Primary buttons also glow brighter on hover.
+4. **Numbers animate.** Match scores, stats, percentages — they all count up from 0 using `morphNumber` or `countUp`. Never display a number statically on first render.
+5. **Page transitions are smooth.** Use `AnimatePresence` with `pageEnter` for route changes within the app. Content fades in with a subtle y-offset.
+6. **Loading = skeleton shimmer.** Never show a blank screen during data fetch. Show `skeletonShimmer` placeholders that match the layout of the real content.
+7. **Success = celebration.** When something good happens (application accepted, profile completed, project posted), trigger `confetti` burst from the action point.
+8. **Lists stagger.** Any list/grid of items (projects, matches, notifications, skills) must render children with `staggerContainer` + `staggerItem` so items cascade in sequentially.
+9. **Micro-interactions everywhere.** Bookmark heart bounces on toggle. Notification badge pops when count changes. Skill pills scale on hover. Nav items slide their active indicator. Toggle switches spring. Dropdowns ease in.
+10. **Smooth layout shifts.** When content changes (filter applied, item removed, tab switched), use Framer Motion `layout` prop + `AnimatePresence` so elements glide to new positions instead of jumping.
+11. **Glow is the signature.** The neon green glow is the brand. CTA buttons glow infinitely, active elements glow, scores glow in their tier color, the cursor leaves a glow trail on landing. It should feel electric.
+12. **Reduced motion respect.** Wrap all animations in a `useReducedMotion()` check. If the user has `prefers-reduced-motion: reduce`, disable all animations except essential layout transitions.
+
+============================================================================================
+SECTION 3: COMPLETE FILE STRUCTURE
+============================================================================================
+
+Create EVERY file listed below. Do not skip any file. Each file must contain complete, working code.
+
+```
+mergeme/
+├── prisma/
+│   ├── schema.prisma
+│   └── seed.ts
+├── public/
+│   ├── favicon.ico
+│   └── og-image.png (placeholder)
+├── src/
+│   ├── app/
+│   │   ├── layout.tsx                    // Root layout
+│   │   ├── page.tsx                      // Landing page
+│   │   ├── globals.css                   // Tailwind directives + global styles
+│   │   ├── api/
+│   │   │   ├── auth/[...nextauth]/route.ts
+│   │   │   ├── users/route.ts
+│   │   │   ├── users/[userId]/route.ts
+│   │   │   ├── users/me/route.ts              // PUT: update own profile + socials + privacy
+│   │   │   ├── projects/route.ts
+│   │   │   ├── projects/[projectId]/route.ts
+│   │   │   ├── projects/[projectId]/apply/route.ts  // POST: apply to project
+│   │   │   ├── applications/[applicationId]/route.ts // PUT: accept/decline
+│   │   │   ├── matches/route.ts
+│   │   │   ├── matches/[matchId]/route.ts
+│   │   │   ├── bookmarks/route.ts             // POST: create, DELETE: remove
+│   │   │   └── notifications/route.ts          // GET: list, POST: mark read
+│   │   ├── app/
+│   │   │   ├── layout.tsx                // Authenticated app layout (sidebar + navbar)
+│   │   │   ├── page.tsx                  // Dashboard
+│   │   │   ├── profile/page.tsx          // View/edit own profile
+│   │   │   ├── profile/[userId]/page.tsx // Public profile view
+│   │   │   ├── projects/page.tsx         // Help Wanted board
+│   │   │   ├── projects/new/page.tsx     // Create new project
+│   │   │   ├── projects/[projectId]/page.tsx
+│   │   │   ├── matches/page.tsx          // Match results
+│   │   │   ├── bookmarks/page.tsx        // Saved people & projects
+│   │   │   └── settings/page.tsx         // Account settings
+│   │   └── auth/
+│   │       ├── login/page.tsx
+│   │       └── onboarding/page.tsx
+│   ├── components/
+│   │   ├── landing/
+│   │   │   ├── HeroSection.tsx
+│   │   │   ├── ProblemSection.tsx
+│   │   │   ├── FeaturesSection.tsx
+│   │   │   ├── MatchingShowcase.tsx
+│   │   │   ├── FinalCTA.tsx
+│   │   │   ├── FloatingTags.tsx
+│   │   │   ├── ProfileCard.tsx
+│   │   │   ├── StatsCounter.tsx
+│   │   │   └── FormulaDisplay.tsx
+│   │   ├── app/
+│   │   │   ├── Sidebar.tsx
+│   │   │   ├── Navbar.tsx
+│   │   │   ├── ProfileForm.tsx
+│   │   │   ├── ProfileCompleteness.tsx  // Profile completeness meter (%)
+│   │   │   ├── SocialLinksEditor.tsx    // Add/edit/toggle social links
+│   │   │   ├── ProjectCard.tsx
+│   │   │   ├── ProjectForm.tsx
+│   │   │   ├── FilterBar.tsx
+│   │   │   ├── MatchCard.tsx
+│   │   │   ├── ApplicationCard.tsx      // Application status card
+│   │   │   ├── BookmarkButton.tsx       // Save/unsave people + projects
+│   │   │   ├── NotificationList.tsx     // In-app notification feed
+│   │   │   ├── SkillSelector.tsx
+│   │   │   └── FoundingBadge.tsx
+│   │   └── ui/
+│   │       ├── Button.tsx
+│   │       ├── Input.tsx
+│   │       ├── Card.tsx
+│   │       ├── Badge.tsx
+│   │       ├── Modal.tsx
+│   │       ├── Dropdown.tsx
+│   │       ├── Toast.tsx
+│   │       └── Loader.tsx
+│   ├── lib/
+│   │   ├── prisma.ts
+│   │   ├── auth.ts
+│   │   ├── matching.ts
+│   │   ├── constants.ts
+│   │   └── utils.ts
+│   ├── hooks/
+│   │   ├── useSession.ts
+│   │   ├── useProfile.ts
+│   │   ├── useProjects.ts
+│   │   ├── useMatches.ts
+│   │   ├── useBookmarks.ts
+│   │   ├── useNotifications.ts
+│   │   ├── useApplications.ts
+│   │   └── useScrollAnimation.ts
+│   ├── context/
+│   │   └── SessionProvider.tsx
+│   └── styles/
+│       └── animations.ts
+├── middleware.ts
+├── .env.local
+├── .env.example
+├── .gitignore
+├── next.config.js
+├── tailwind.config.ts
+├── tsconfig.json
+└── package.json
+```
+
+============================================================================================
+SECTION 4: DATABASE SCHEMA — COMPLETE PRISMA SCHEMA
+============================================================================================
+
+Create the file `prisma/schema.prisma` with EXACTLY these models, fields, relations, indexes, and constraints. This is the single source of truth for the entire database:
+
+Generator and Datasource:
+- generator: prisma-client-js
+- datasource: postgresql, url from env("DATABASE_URL")
+
+Models required (create ALL of them with every field listed):
+
+1. Account (NextAuth required):
+   - id: String, @id, @default(cuid())
+   - userId: String
+   - type: String
+   - provider: String
+   - providerAccountId: String
+   - refresh_token: String? @db.Text
+   - access_token: String? @db.Text
+   - expires_at: Int?
+   - token_type: String?
+   - scope: String?
+   - id_token: String? @db.Text
+   - session_state: String?
+   - user: User relation (fields: [userId], references: [id], onDelete: Cascade)
+   - @@unique([provider, providerAccountId])
+
+2. Session (NextAuth required):
+   - id: String, @id, @default(cuid())
+   - sessionToken: String, @unique
+   - userId: String
+   - expires: DateTime
+   - user: User relation (fields: [userId], references: [id], onDelete: Cascade)
+
+3. VerificationToken (NextAuth required):
+   - identifier: String
+   - token: String, @unique
+   - expires: DateTime
+   - @@unique([identifier, token])
+
+4. User:
+   - id: String, @id, @default(cuid())
+   - name: String?
+   - email: String, @unique
+   - emailVerified: DateTime?
+   - image: String?
+   - headline: String? (e.g., "Full-stack dev • Sem 5 CSE")
+   - bio: String? @db.Text
+   - semester: Int? (values 1-8)
+   - department: String? (e.g., "CSE", "IT", "ECE")
+   - roles: String[] (multi-select from: Frontend, Backend, Full-stack, UI/UX, Mobile, ML, DevOps, PM)
+   - availabilityHours: Int? (hours per week available)
+   - lookingFor: LookingFor? (enum: TEAMMATES, PROJECTS, BOTH)
+   - profileVisibility: ProfileVisibility @default(CAMPUS) (enum: CAMPUS, PRIVATE)
+   - isFoundingMember: Boolean, @default(false)
+   - isProfileComplete: Boolean, @default(false)
+   - lastActiveAt: DateTime? (updated on login / key actions)
+   - createdAt: DateTime, @default(now())
+   - updatedAt: DateTime, @updatedAt
+   - Relations: accounts Account[], sessions Session[], skills UserSkill[], interests UserInterest[], socialLinks SocialLink[], projects Project[], matches Match[], applications ProjectApplicant[], bookmarks Bookmark[], notifications Notification[]
+   - @@index([semester, department])
+
+   NEW ENUMS:
+   - LookingFor: TEAMMATES, PROJECTS, BOTH
+   - ProfileVisibility: CAMPUS, PRIVATE
+
+5. UserSkill:
+   - id: String, @id, @default(cuid())
+   - userId: String
+   - name: String (e.g., "React", "Node.js")
+   - level: Int (1-5 proficiency)
+   - user: User relation (fields: [userId], references: [id], onDelete: Cascade)
+   - @@unique([userId, name])
+   - @@index([name])
+
+6. UserInterest:
+   - id: String, @id, @default(cuid())
+   - userId: String
+   - name: String (e.g., "AI", "SaaS", "Hackathons")
+   - user: User relation (fields: [userId], references: [id], onDelete: Cascade)
+   - @@unique([userId, name])
+
+6b. SocialLink (NEW — proof-of-work / social profiles):
+   - id: String, @id, @default(cuid())
+   - userId: String
+   - platform: SocialPlatform (enum: GITHUB, LINKEDIN, X, PORTFOLIO, OTHER)
+   - url: String
+   - isVisible: Boolean, @default(true) (per-link privacy toggle)
+   - user: User relation (fields: [userId], references: [id], onDelete: Cascade)
+   - @@unique([userId, platform])
+
+   NEW ENUM:
+   - SocialPlatform: GITHUB, LINKEDIN, X, PORTFOLIO, OTHER
+
+7. Project:
+   - id: String, @id, @default(cuid())
+   - title: String
+   - description: String, @db.Text
+   - createdById: String
+   - desiredRoles: String[] (array — e.g., ["Frontend", "UI/UX"])
+   - semesterPreference: Int?
+   - departmentPreference: String?
+   - status: ProjectStatus, @default(OPEN)
+   - createdAt: DateTime, @default(now())
+   - updatedAt: DateTime, @updatedAt
+   - Relations: createdBy User (fields: [createdById], references: [id]), requiredSkills RequiredSkill[], matches Match[], applicants ProjectApplicant[]
+   - @@index([status, createdAt(sort: Desc)])
+
+8. ProjectStatus enum: OPEN, CLOSED, IN_PROGRESS
+
+9. RequiredSkill:
+   - id: String, @id, @default(cuid())
+   - projectId: String
+   - name: String (e.g., "Node.js")
+   - weight: Int (1-5 importance)
+   - project: Project relation (fields: [projectId], references: [id], onDelete: Cascade)
+   - @@unique([projectId, name])
+
+10. ProjectApplicant:
+    - id: String, @id, @default(cuid())
+    - projectId: String
+    - userId: String
+    - note: String? @db.Text (optional message from applicant)
+    - status: ApplicationStatus, @default(PENDING) (enum: PENDING, ACCEPTED, DECLINED)
+    - appliedAt: DateTime, @default(now())
+    - project: Project relation (fields: [projectId], references: [id], onDelete: Cascade)
+    - user: User relation (fields: [userId], references: [id], onDelete: Cascade)
+    - @@unique([projectId, userId])
+
+    NEW ENUM:
+    - ApplicationStatus: PENDING, ACCEPTED, DECLINED
+
+14. Bookmark (NEW — save people and projects):
+    - id: String, @id, @default(cuid())
+    - userId: String
+    - targetType: BookmarkTarget (enum: USER, PROJECT)
+    - targetId: String
+    - createdAt: DateTime, @default(now())
+    - user: User relation (fields: [userId], references: [id], onDelete: Cascade)
+    - @@unique([userId, targetType, targetId])
+
+    NEW ENUM:
+    - BookmarkTarget: USER, PROJECT
+
+15. Notification (NEW — in-app notifications):
+    - id: String, @id, @default(cuid())
+    - userId: String
+    - type: String (e.g., "APPLICATION_RECEIVED", "APPLICATION_ACCEPTED", "APPLICATION_DECLINED", "MATCH_FOUND")
+    - payload: Json (flexible data — e.g., { projectId, applicantName })
+    - readAt: DateTime?
+    - createdAt: DateTime, @default(now())
+    - user: User relation (fields: [userId], references: [id], onDelete: Cascade)
+    - @@index([userId, readAt])
+
+11. Match:
+    - id: String, @id, @default(cuid())
+    - projectId: String
+    - userId: String
+    - matchScore: Int (0-100 percentage)
+    - status: MatchStatus, @default(PENDING)
+    - createdAt: DateTime, @default(now())
+    - Relations: project Project (fields: [projectId], references: [id], onDelete: Cascade), user User (fields: [userId], references: [id], onDelete: Cascade), skillBreakdown MatchSkillDetail[]
+    - @@unique([projectId, userId])
+    - @@index([userId, matchScore(sort: Desc)])
+
+12. MatchStatus enum: PENDING, ACCEPTED, DECLINED
+
+13. MatchSkillDetail:
+    - id: String, @id, @default(cuid())
+    - matchId: String
+    - skill: String
+    - userLevel: Int
+    - requiredWeight: Int
+    - contribution: Int (userLevel × requiredWeight)
+    - match: Match relation (fields: [matchId], references: [id], onDelete: Cascade)
+
+============================================================================================
+SECTION 5: AUTHENTICATION — NEXTAUTH.JS CONFIGURATION
+============================================================================================
+
+File: `src/lib/prisma.ts`
+Create a Prisma Client singleton. Store the instance on `globalThis` to prevent multiple instances during Next.js hot-reload in development. Export it as default.
+
+File: `src/lib/auth.ts`
+Configure NextAuth.js with:
+- Adapter: PrismaAdapter(prisma)
+- Providers: GoogleProvider with clientId and clientSecret from env vars GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.
+- Callbacks:
+  - signIn: Check that `user.email` ends with `@college.edu`. Return false to block non-college emails.
+  - session: Attach `user.id`, `isProfileComplete`, and `isFoundingMember` to the session object by querying the database.
+- Pages: signIn → `/auth/login`, newUser → `/auth/onboarding`.
+
+File: `src/app/api/auth/[...nextauth]/route.ts`
+Export GET and POST handlers using the NextAuth handler with the authOptions from `src/lib/auth.ts`.
+
+File: `src/context/SessionProvider.tsx`
+Create a client component that wraps NextAuth's SessionProvider. Use this in the root layout.
+
+File: `middleware.ts` (project root)
+Use `withAuth` from `next-auth/middleware`. Set pages.signIn to `/auth/login`. Set the matcher to `['/app/:path*']` to protect all authenticated routes.
+
+File: `src/app/auth/login/page.tsx`
+A login page with a dark background. Render animated gradient mesh blobs (same as landing hero — see Advanced Visual Effects) behind the card. Add the particle field (15-20 drifting dots). Center a glassmorphism card (`max-w-md mx-auto p-8 md:p-10`) with `modalEnter` spring animation (scales from 0.95 to 1, fades in). Card contains: the MergeMe logo/title — render "MergeMe" in the Outfit display font, `text-3xl font-bold text-white`, with a neon green dot between "Merge" and "Me" (logo does a one-time `scaleInBounce`), a tagline "Find your perfect project teammate" (`fadeInUp` with 0.3s delay, `text-muted text-base`), and a "Sign in with Google" button (`fadeInUp` with 0.5s delay). Style the button as: white Google "G" icon (inline SVG, 20×20px) + "Sign in with Google" text, neon green bg, black text, `rounded-lg px-6 py-3 text-base font-medium w-full`, `buttonHoverGlow`, and `glowPulse` infinite animation.
+
+If sign-in fails due to non-college email, redirect back to `/auth/login?error=AccessDenied`. On the login page, check for the `error` query param and show a red error banner at the top of the card: "⚠ Only @college.edu emails are allowed. Please use your college email to sign in." Banner uses `fadeInUp` entrance and red left border. Auto-dismiss after 8 seconds.
+
+File: `src/app/auth/onboarding/page.tsx`
+A multi-step onboarding wizard for first-time users. The wizard uses `AnimatePresence` with `pageSlideIn` transitions between steps — when advancing, the current step slides out left while the next step slides in from right (and vice versa when going back). A step progress indicator at the top shows all 5 steps. The active step indicator has a `glowPulseSubtle` animation and the completed steps have a neon green checkmark that does `scaleInBounce` when the step completes. Steps:
+1. **Identity:** Name (required, max 50 chars, `placeholder="Your full name"`), Headline (required, max 80 chars, `placeholder="e.g., Full-stack dev • Sem 5 CSE"`), Bio (optional, max 300 chars, textarea with 3 rows, live character counter bottom-right, `placeholder="Tell others about yourself, your goals, and what excites you..."`).
+2. **Academic:** Department (required, dropdown from DEPARTMENTS constant — 8 options), Semester (required, dropdown 1–8), Roles (required, multi-select from ROLE_TAGS — max 3 selections, display as toggle pills in a flex-wrap row, selected pills get neon green bg + black text, unselected are ghost/outline), Availability (required, number input, range 1–40 hours/week, `placeholder="15"`, step 1), "Looking for" (required, dropdown: Teammates / Projects / Both).
+3. **Skills:** Multi-select from SKILL_TAGS. Show a search input at top (`placeholder="Search skills..."`), debounce 200ms. Below: skills grouped by category (Frontend, Backend, Mobile, Database, AI/ML, DevOps, Design, Languages, Other) with collapsible category headers. Each skill is a toggle pill. When selected, it appears in a "Selected Skills" section below with a horizontal slider (1–5 proficiency; labels: 1=Beginner, 2=Elementary, 3=Intermediate, 4=Advanced, 5=Expert). Slider track: dark gray, filled portion: neon green. Minimum 1 skill required, maximum 15. Show count: "X/15 skills selected".
+4. **Interests:** Multi-select from INTEREST_TAGS. Display as a flex-wrap grid of toggle pills (same styling as Skills selected/unselected). Minimum 1, maximum 10. Show count: "X/10 selected".
+5. **Social Links + Preview:** Render the SocialLinksEditor component (5 rows: GitHub, LinkedIn, X, Portfolio, Other). Each row: platform icon (16px, from Lucide React — `Github`, `Linkedin`, `Twitter`, `Globe`, `Link`), URL text input (`placeholder` from SOCIAL_PLATFORM_META), and a visibility toggle (Lucide `Eye`/`EyeOff` icon, 20px, spring animation on toggle). All fields optional but at least 1 URL encouraged (show subtle hint text: "Adding at least one link helps others verify your work"). Below the links form: a **live profile preview card** — a glassmorphism card that mirrors exactly how the user's public profile will look. It shows: Google avatar (from `session.user.image`, 64px circle), name, headline, department + semester badge, roles as pills, skills as pills with level dots (e.g., "React ●●●○○"), social link icons (only visible ones), and founding badge if applicable. The preview updates in real-time with smooth `layout` animations.
+On submit: validate all required fields, show inline error messages under any invalid field (red text, `text-sm`, `fadeInUp`). If valid, trigger `confetti` burst + `successRipple` from the submit button. PUT to `/api/users/me`. Show a "Welcome to MergeMe!" overlay (full-screen semi-transparent dark bg with centered card doing `scaleInBounce`, display for 2.5 seconds, then auto-redirect). Redirect based on `lookingFor`: PROJECTS → `/app/projects`, TEAMMATES → `/app`, BOTH → `/app`.
+
+============================================================================================
+SECTION 6: LANDING PAGE — AESTHETIC HERO & SECTIONS (REPLACES SCROLLYTELLING)
+============================================================================================
+
+The landing page at `src/app/page.tsx` is a beautifully designed, modern, single-page marketing site. It is NOT scrollytelling. It is a standard but visually stunning landing page with distinct sections that use Framer Motion entrance animations triggered by `whileInView`. Use Lenis for smooth scroll behavior across the whole page.
+
+The page consists of 5 sections stacked vertically:
+
+--- SECTION 1: HERO (HeroSection.tsx) ---
+Full viewport height (100vh). Centered content layout. Background: the dark gradient (#0a0a0a to #1a1a2e) with a subtle radial gradient glow (neon green, very low opacity ~5%) emanating from center. Render the animated gradient mesh blobs behind everything (see Advanced Visual Effects). Render the particle field (30-50 drifting dots). Add the cursor-follow glow (desktop only).
+
+Content:
+- Main heading using the Outfit display font, `text-5xl md:text-7xl font-bold text-white`. Text content:
+  Line 1: "Your best idea never failed."
+  Line 2: "It just couldn't find the right teammate."
+  Animate using the `characterReveal` variant — split each line into characters that cascade in with staggerChildren: 0.03, each char doing opacity 0→1 + y 20→0. Line 1 starts at 0s, Line 2 starts at 0.8s. This creates a dramatic wave-reveal effect. Apply a neon green text-shadow glow `text-shadow: 0 0 40px rgba(0,255,157,0.3), 0 0 80px rgba(0,255,157,0.15)` to the heading.
+- Subtitle paragraph below the heading: "Same campus. Same ambition. Zero connection. Until now." — animate with `wordReveal` variant (each word fades in + de-blurs sequentially) starting at 1.5s delay, `text-xl text-muted`.
+- CTA Button: "Find Your Team →" — large button, neon green background (#00ff9d), black text, `rounded-lg px-8 py-4 text-lg font-semibold`. Apply `glowPulse` animation (infinite pulsing box-shadow). On hover: `buttonHoverGlow` (scale 1.05 + increased glow). On click: `successRipple` effect from click point + smooth-scroll to Features section.
+- FloatingTags component: 8 skill tag pills (React, Node.js, Python, Firebase, Figma, TypeScript, PostgreSQL, Docker) floating/orbiting gently around the hero area using Framer Motion. Each tag uses `orbitFloat(index)` with unique sinusoidal paths. On hover, each tag does `tagHover` (scale 1.1 + subtle glow). Apply `breathingGlow` to 2-3 random tags so they softly pulse. Position them absolutely around the central content.
+
+Mobile: Stack text, reduce to `text-3xl`, floating tags become a horizontal auto-scrolling strip below the CTA.
+
+--- SECTION 2: PROBLEM STATEMENT (ProblemSection.tsx) ---
+`min-h-screen` section with `py-24`. Trigger all animations with `whileInView={{ once: true }}`.
+
+Content layout:
+- Section heading at top: "The Campus Problem" in `text-3xl md:text-5xl font-bold text-white`, centered, with `fadeInUp` animation.
+- Below: A visual showing two developer cards side by side (on desktop) or stacked (on mobile):
+  - Left card: "Frontend Developer" with a React icon, skills listed as "React, Tailwind, JavaScript". Card slides in from left using `slideInLeft` variant.
+  - Right card: "Backend Developer" with a Node.js icon, skills listed as "Node.js, PostgreSQL, Express". Card slides in from right using `slideInRight` variant.
+  - Between them (or below them on mobile): a red "✕" icon that fades in with a `scaleIn` animation, symbolizing disconnection.
+- Below the visual: Text "Same campus. Same ambition. No connection." — fades in.
+- Stats counter row: Three stat boxes side by side:
+  - "73%" with label "Projects die from team mismatch" — number animates counting up from 0 to 73 when in view, using a custom counter hook.
+  - "0" with label "Platforms to find teammates on campus" — counts from 0 to 0 (stays at 0, for emphasis).
+  - "100+" with label "Skills across students, undiscovered" — counts from 0 to 100.
+  Each stat box uses glassmorphism card styling and `scaleIn` animation with staggered delays.
+
+--- SECTION 3: FEATURES SHOWCASE (FeaturesSection.tsx) ---
+`min-h-screen` section with `py-24`. Background: slightly lighter dark (`#1a1a2e`).
+
+Content:
+- Section heading: "What MergeMe Does" — centered, `fadeInUp`.
+- A grid of 4 feature cards (2x2 on desktop, 1-column on mobile). Each card uses glassmorphism styling and `scaleIn` animation with `staggerContainer`:
+  1. "Skill Profiles" — Icon: user/profile icon. Description: "List your tech stack with proficiency levels (1-5). React, Python, Java — whatever you know, showcase it." Show a mini mockup of a profile card inside the feature card with skill tags.
+  2. "Help Wanted Board" — Icon: megaphone/post icon. Description: "Post your project needs: 'Building a SaaS, need 1 UI/UX designer and 1 Firebase expert.' Get matched instantly."
+  3. "Smart Filters" — Icon: filter icon. Description: "Search by Semester, Department, or specific Skill. Combine all three. Find exactly who you need in seconds."
+  4. "Weighted Matching" — Icon: brain/algorithm icon. Description: "Not dumb keyword search. Real weighted complementarity. Our algorithm scores compatibility using skill level × importance weight."
+- Below the grid: Two mock ProfileCard components side by side with an animated neon green SVG line connecting them, and a "92% Match" badge at the midpoint of the line. Profile cards:
+  - Card 1: Priya Sharma — Sem 5, CSE — React (Lvl 3), Tailwind (Lvl 4) — "🏅 Founding Member" badge.
+  - Card 2: Arjun Rao — Sem 3, IT — Node.js (Lvl 4), PostgreSQL (Lvl 3) — "🏅 Founding Member" badge.
+  The connection line animates using `lineDrawSVG` variant (pathLength 0→1 over 1.5s) when in view. The "92% Match" badge does `scaleInBounce` after the line finishes drawing, with a `glowPulseSubtle` loop after landing.
+
+--- SECTION 4: MATCHING ENGINE VISUAL (MatchingShowcase.tsx) ---
+`min-h-screen` section with `py-24`.
+
+Content:
+- Section heading: "How Matching Works" — centered, `fadeInUp`.
+- Subheading: "Not dumb keyword search. Real weighted complementarity." — `text-muted`, `wordReveal` animation.
+- FormulaDisplay component: An animated, step-by-step visualization of the matching formula. Show:
+  - Formula text (typewriter animation): "match_score = Σ(skillMatch × skillLevelWeight)"
+  - Then a live example, each step appearing sequentially with fade-in:
+    Step 1: "Project needs: Node.js (weight 3) + Firebase (weight 2)"
+    Step 2: "User has: Node.js (level 4) + Firebase (level 3)"
+    Step 3: "Node.js → match! → 4 × 3 = 12 ✓" (neon green highlight)
+    Step 4: "Firebase → match! → 3 × 2 = 6 ✓" (neon green highlight)
+    Step 5: "Total = (12 + 6) / (5×3 + 5×2) = 18/25 = 72%"
+    Step 6: "→ Good Match ⚡" (with the emoji, green glow + `scaleInBounce` animation)
+  Style each step as a code-block-like row with monospace font, dark background, left neon green border. Each step slides in from the left with `slideInLeft` and a slight stagger. When the final score resolves, use `scoreReveal` to count up the percentage and pulse it.
+- Below: Match quality label legend showing all 5 tiers:
+  - 90-100%: "Perfect Match 🏆" (gold accent)
+  - 75-89%: "Strong Match 🔥" (orange accent)
+  - 50-74%: "Good Match ⚡" (green accent)
+  - 25-49%: "Partial Match 🌱" (light green accent)
+  - 0-24%: "Weak Match ❄️" (blue/gray accent)
+  Display as horizontal pills/badges, each with the corresponding color.
+
+--- SECTION 5: FINAL CTA (FinalCTA.tsx) ---
+`min-h-[80vh]` section, centered content.
+
+Content:
+- Massive heading: "Stop waiting. Start building." — `text-4xl md:text-6xl font-bold`, `fadeInUp`.
+- Subtext: "Join MergeMe and find your perfect project teammate today." — `text-xl text-muted`.
+- CTA Button: "Join MergeMe as Founding Member →" — same styling as hero CTA (neon green, `glowPulse`). Links to `/auth/login`. On hover: `buttonHoverGlow`.
+- Trust bar below the button: Three items in a row: "🔒 College email only" • "⚡ Prisma + PostgreSQL powered" • "🏅 First 30 users get Founding Member badge". Style as `text-sm text-muted`. Each item does `fadeInUp` with stagger.
+- Footer at bottom: "© 2026 MergeMe. Built for students who refuse to let their best ideas die." Plus links: GitHub, About, Contact. Links use `linkHover` animation.
+
+============================================================================================
+SECTION 7: MATCHING ENGINE — COMPLETE ALGORITHM
+============================================================================================
+
+File: `src/lib/matching.ts`
+
+Implement TWO exported functions:
+
+1. `getSkillIntersection(userSkills, requiredSkills)`:
+   - Takes an array of user skills (each with `name` and `level`) and an array of required skills (each with `name` and `weight`).
+   - Returns an array of SkillMatchDetail objects for every skill that exists in BOTH arrays (case-insensitive name comparison).
+   - Each SkillMatchDetail contains: `skill` (name), `userLevel`, `requiredWeight`, `contribution` (userLevel × requiredWeight).
+
+2. `calculateMatchScore(userSkills, requiredSkills)`:
+   - Calls `getSkillIntersection` to find matches.
+   - If intersection is empty, return 0.
+   - Calculate `actualScore` = sum of all contributions from intersecting skills.
+   - Calculate `maxPossibleScore` = sum of (5 × weight) for ALL required skills (5 is max possible skill level).
+   - Return `Math.round((actualScore / maxPossibleScore) * 100)`.
+
+Match quality labels (use these throughout the UI):
+- 90-100: "Perfect Match 🏆"
+- 75-89: "Strong Match 🔥"
+- 50-74: "Good Match ⚡"
+- 25-49: "Partial Match 🌱"
+- 0-24: "Weak Match ❄️"
+
+Create a helper function `getMatchLabel(score: number)` that returns the label and emoji.
+
+============================================================================================
+SECTION 8: API ROUTES — EVERY ENDPOINT IN DETAIL
+============================================================================================
+
+ALL API routes must: (1) call `getServerSession(authOptions)` and return 401 if no session, (2) use Prisma for all database operations, (3) return proper JSON responses with appropriate HTTP status codes.
+
+--- /api/users (route.ts) ---
+GET: Accept optional query parameters `semester` (number), `department` (string), `skill` (string), `role` (string), `availability` (number — min hours), `sort` (string — "bestMatch" or "recentlyActive"). Build a dynamic Prisma `where` clause:
+  - If semester provided: `{ semester: Number(semester) }`
+  - If department provided: `{ department: department }`
+  - If skill provided: `{ skills: { some: { name: skill } } }`
+  - If role provided: `{ roles: { has: role } }`
+  - If availability provided: `{ availabilityHours: { gte: Number(availability) } }`
+  - Only return users with `profileVisibility: 'CAMPUS'`
+  Combine all conditions. Include `skills`, `interests`, and `socialLinks` (only where `isVisible: true`) in the response. Order by `lastActiveAt: 'desc'` if sort is "recentlyActive", otherwise `createdAt: 'desc'`.
+
+POST: Create a new user or update an existing user's profile. Accept body: `{ name, headline, semester, department, bio, roles, availabilityHours, lookingFor, skills: [{name, level}], interests: [string], socialLinks: [{platform, url, isVisible}] }`. Use `prisma.user.update` with `deleteMany` + `create` pattern for skills, interests, and socialLinks. Set `isProfileComplete: true`. Check total user count — if <= 30, set `isFoundingMember: true`.
+
+--- /api/users/me (route.ts) ---
+PUT: Update the current user's full profile including social links and privacy settings. Accept same body as POST above plus `profileVisibility`. Verify ownership via session. Use the same `deleteMany` + `create` pattern for skills, interests, and socialLinks. Update `lastActiveAt` to now.
+
+--- /api/users/[userId] (route.ts) ---
+GET: Return a single user with skills and interests. Use `prisma.user.findUnique`.
+PUT: Update user. Verify ownership: `session.user.id === userId`. Use same update pattern as POST.
+DELETE: Delete user. Verify ownership. Use `prisma.user.delete` (cascading deletes handle relations).
+
+--- /api/projects (route.ts) ---
+GET: List projects. Accept optional query params for status filter. Include `requiredSkills` and `createdBy` (with select for name, image). Order by `createdAt: 'desc'`. Paginate with `take: 20` and `skip: page * 20`.
+
+POST: Create a project AND trigger matching. Accept body: `{ title, description, requiredSkills: [{name, weight}], semesterPreference?, departmentPreference? }`. Steps:
+  1. Create the project with nested requiredSkills using `prisma.project.create`.
+  2. Query all users who have at least one matching skill: `prisma.user.findMany({ where: { id: { not: session.user.id }, skills: { some: { name: { in: skillNames } } } }, include: { skills: true } })`.
+  3. For each user, call `getSkillIntersection` and `calculateMatchScore`.
+  4. Filter matches with score >= 25, sort descending, take top 20.
+  5. Batch insert all matches using `prisma.$transaction` with `prisma.match.create` for each, including nested `skillBreakdown` creation.
+  6. Return the created project and matchCount.
+
+--- /api/projects/[projectId] (route.ts) ---
+GET: Return single project with requiredSkills, createdBy, matches (include user for each match), applicants.
+PUT: Update project. Verify ownership (`project.createdById === session.user.id`).
+DELETE: Delete project. Verify ownership. Cascading deletes handle matches and requiredSkills.
+
+--- /api/projects/[projectId]/apply (route.ts) ---
+POST: Apply to a project. Accept body: `{ note?: string }`. Verify the user is not the project owner. Check for duplicate application. Create a `ProjectApplicant` record with status PENDING. Create a Notification for the project owner (type: "APPLICATION_RECEIVED", payload: { projectId, applicantName, applicantId }). Return the application.
+
+--- /api/applications/[applicationId] (route.ts) ---
+PUT: Accept or decline an application. Accept body: `{ status: 'ACCEPTED' | 'DECLINED' }`. Verify the current user is the project owner. Update application status. Create a Notification for the applicant (type: "APPLICATION_ACCEPTED" or "APPLICATION_DECLINED"). If accepted, check if enough roles are filled and optionally set project status to IN_PROGRESS.
+
+--- /api/bookmarks (route.ts) ---
+POST: Create a bookmark. Accept body: `{ targetType: 'USER' | 'PROJECT', targetId: string }`. Verify no duplicate. Create Bookmark record.
+DELETE: Remove a bookmark. Accept body: `{ targetType: 'USER' | 'PROJECT', targetId: string }`. Verify ownership (bookmark must belong to session user). Delete Bookmark record. Return `{ success: true }`.
+GET: List current user's bookmarks. Include basic info about the bookmarked target (user name/headline or project title).
+
+--- /api/notifications (route.ts) ---
+GET: Return all notifications for the current user. Order by `createdAt: 'desc'`. Include unread count.
+POST: Mark notifications as read. Accept body: `{ notificationIds: string[] }` or `{ markAllRead: true }`. Update `readAt` to now.
+
+--- /api/matches (route.ts) ---
+GET: Return all matches for the current user. Use `prisma.match.findMany({ where: { userId: session.user.id }, include: { project: { include: { requiredSkills: true, createdBy: true } }, skillBreakdown: true }, orderBy: { matchScore: 'desc' } })`.
+
+--- /api/matches/[matchId] (route.ts) ---
+PUT: Accept/decline a match. Accept body: `{ status: 'ACCEPTED' | 'DECLINED' }`. Verify the match belongs to the current user. Use `prisma.match.update`. On ACCEPTED: create a Notification for the project owner (type: "MATCH_ACCEPTED", message: "{userName} accepted a match for your project {projectTitle}"). On DECLINED: create a Notification for the project owner (type: "MATCH_DECLINED"). Return the updated match object with status.
+
+============================================================================================
+SECTION 9: APPLICATION PAGES — DETAILED UI SPECIFICATIONS
+============================================================================================
+
+--- Dashboard (/app/page.tsx) ---
+The main authenticated landing page. Layout: 2-column on desktop (sidebar + main content).
+All content sections animate in with `staggerContainer` + `staggerItem` variants on page load. Use `pageEnter` animation on the entire page wrapper.
+Main content shows:
+- Welcome message: "Welcome back, {user.name}" with Founding Member badge (gold `glowPulseSubtle`) if applicable. Name animates with `fadeInUp`. User avatar (from Google OAuth `session.user.image`, rendered as Next.js `<Image>` with `width={48} height={48} className="rounded-full"`) beside the name.
+- Profile completeness prompt: If profile < 100% complete, show a glassmorphism banner card. Completeness bar animated with `progressBarFill` (width 0→target%, 1s ease-out, neon green fill with glow). Show percentage number (`morphNumber` count up) and a contextual hint: calculate which missing field would add the most percentage, show "Add your [field] to reach [next]%" as a neon green link. Profile completeness formula: name (+10%), headline (+10%), bio (+10%), department (+10%), semester (+5%), roles (+10%), ≥1 skill (+15%), ≥1 interest (+10%), ≥1 social link (+10%), avatar/image (+10%) = 100%.
+- Stats row: 4 stat cards in a `grid grid-cols-2 md:grid-cols-4 gap-4`. Each card: glassmorphism, icon (Lucide: `Users` for matches, `FolderOpen` for projects, `Send` for applications, `Bookmark` for bookmarks) + large number + label. Numbers use `morphNumber` count up from 0 on mount. Cards do `scaleIn` with stagger.
+- "Notifications" section: Latest 5 unread notifications. Each item slides in with `staggerItem`. Unread items have a subtle `borderGlow` pulse on left edge. "View all" link at bottom.
+- "Recommended Projects" section: Show top 5 OPEN projects the user has NOT applied to, ordered by match potential (projects whose required skills overlap most with the user's skills — calculated by summing the user's skill levels for matching skills). Cards animate with `staggerContainer` + `cardHover`. If no recommendations, show a subtle empty state: "No new projects yet. Check back soon or post your own!"
+- "Recent Matches" section: Show top 5 matches by score. Each card shows project title, score (with `scoreReveal` count-up), and top 2 matching skills. Cards use `cardHover`. If no matches: "Post a project to generate matches."
+- "Your Applications" section: Show latest 3 applications (most recent first). Each shows project title, applied date (relative: "2h ago"), and status badge (Pending: amber `glowPulseSubtle`, Accepted: green, Declined: gray/red). If empty: "You haven't applied to any projects yet."
+- "Bookmarked" section: Show latest 3 bookmarked items (people or projects). Show type icon (user icon or project icon) + name/title. "View all" link navigates to `/app/bookmarks`.
+- All sections separated by subtle `border-b border-white/5`.
+
+--- Profile Page (/app/profile/page.tsx) ---
+Shows the current user's full profile in **view mode** by default. An "Edit Profile" button (top-right, secondary variant) toggles the entire page to **edit mode** by conditionally rendering `<ProfileForm>` in place of the view layout (wrapped in `AnimatePresence` for a smooth `pageSlideIn` transition). Display in view mode:
+- **Header row:** Avatar (Google OAuth image, `<Image>` 96px circle with `border-2 border-white/10`, fallback: initials on neon green bg), Name (`text-2xl font-bold`), Headline (`text-muted text-lg`), Founding Member badge (gold `glowPulseSubtle`) if applicable.
+- **Info badges row:** Department badge (e.g., "CSE"), Semester badge (e.g., "Sem 5"), all role badges (e.g., "Frontend", "UI/UX") as neon green outline pills, Availability badge (e.g., "⏰ 15 hrs/week"), "Looking for" badge (e.g., "🔍 Projects").
+- **Bio:** Full bio text, `text-base text-white/80`, max-width paragraph.
+- **Social links row:** Render icons for each visible social link using Lucide React icons (Github, Linkedin, Twitter, Globe, Link — 24px). Each icon is an `<a>` tag opening in new tab (`target="_blank" rel="noopener noreferrer"`). Icons use `iconHover` animation. If no visible links, show subtle text: "No social links added yet."
+- **Profile completeness meter:** Horizontal bar using `progressBarFill` (neon green fill, dark track, `h-2 rounded-full`). Show percentage as text. If <100%, show contextual hint.
+- **Skills section:** Heading "Skills", then flex-wrap pills. Each pill shows skill name + level as filled/empty dots: level 3 = "React ●●●○○" (filled dots are neon green, empty dots are `text-muted`). Pills use `tagHover` on hover. Skills use `staggerContainer` entrance.
+- **Interests section:** Heading "Interests", then flex-wrap pills (simpler style: `bg-white/5 border-white/10 rounded-full px-3 py-1 text-sm`).
+- Privacy settings are NOT shown on this page — they live on `/app/settings`.
+- Bookmark button appears ONLY on other users' profiles (public profile page), NOT on your own.
+
+--- Public Profile (/app/profile/[userId]/page.tsx) ---
+Read-only view of another user's campus profile. Same visual layout as Profile view mode above but: NO "Edit Profile" button, only social links where `isVisible: true` are shown, show a `BookmarkButton` (top-right, `iconHover`), show a "Match Compatibility" score if the viewer has skills that overlap with the viewed user's skills (calculate client-side by intersecting skills). If the profile has `profileVisibility: PRIVATE`, render a centered empty state: lock icon (Lucide `Lock`, 48px, `text-muted`) + "This profile is private" heading + "This user has chosen to keep their profile hidden." subtext.
+
+--- Public Profile (/app/profile/[userId]/page.tsx) ---
+Read-only view of another user's campus profile. Same layout as above but without edit capability. Only show social links where `isVisible: true`. Show a "Match Score" with the viewer's profile if applicable. Include a Bookmark button (save/unsave). Show roles, availability, and "Looking for" status. If the profile has `profileVisibility: PRIVATE`, show a "This profile is private" message instead.
+
+--- Help Wanted Board (/app/projects/page.tsx) ---
+- FilterBar at top: Three dropdowns (Semester, Department, Skill) and a search input. All filters work simultaneously via query params. Dropdowns use `dropdownEnter` animation. When filters change, project cards re-render with `AnimatePresence` + layout animations (cards smoothly reposition, removed cards `fadeOut`, new cards `scaleIn`).
+- Below: Grid of ProjectCard components. Each card uses `cardHover`. Grid uses `staggerContainer` for entrance. Each card shows: title, description (truncated), creator's name and avatar, required skills as tag pills with weight indicators (tags use `tagHover`), status badge (OPEN/CLOSED/IN_PROGRESS) with `glowPulseSubtle` for OPEN ones, creation date. Clicking a card navigates to the project detail page.
+- Floating action button: "Post a Project +" — navigates to /app/projects/new. Uses `float` animation (gently bobs up and down). On hover: `buttonHoverGlow`. Apply `glowPulse` so it catches the eye. Style: `fixed bottom-6 right-6 z-50`, neon green bg, black text, `rounded-full w-14 h-14 md:w-auto md:h-auto md:rounded-lg md:px-6 md:py-3`. On mobile shows only "+" icon; on desktop shows "+ Post a Project" text.
+- Pagination at bottom: Use cursor-based pagination (not page numbers). Show a "Load More" button (secondary variant, `buttonHover`, centered, `w-full md:w-auto`). When clicked, fetch next 20 projects (append to existing list with `staggerContainer` entrance on new items only). Show `skeletonShimmer` placeholder cards while loading. When no more projects exist, show "You've seen all projects" text in `text-muted text-sm`.
+
+--- Create Project (/app/projects/new/page.tsx) ---
+A form with glassmorphism card wrapper (`max-w-2xl mx-auto p-6 md:p-8`):
+- Title input (required, max 100 chars, live character counter, `placeholder="e.g., Building a SaaS Dashboard"`).
+- Description textarea (required, max 1000 chars, 5 rows, live character counter, `placeholder="Describe your project, its goals, and what kind of help you need..."`).
+- Desired Roles: Multi-select from ROLE_TAGS (same toggle pill styling as onboarding). Max 4 roles. Display as flex-wrap pills.
+- Required Skills: Use SkillSelector component. For each selected skill, show a weight slider (1–3: 1="Nice to have", 2="Important", 3="Critical"). Weight label text changes dynamically as slider moves. Display selected skills as removable pills (X button, `scaleIn` exit animation) with weight indicator (e.g., "Node.js • Critical"). Maximum 10 skills.
+- Semester Preference: Optional dropdown ("Any semester" default + 1–8).
+- Department Preference: Optional dropdown ("Any department" default + from DEPARTMENTS list).
+- Submit button (primary variant, full-width on mobile, right-aligned on desktop). Disabled state (gray, no glow) while submitting. On submit: validate all required fields + at least 1 required skill. Show spinner (`rotateInfinite`, 1s duration) inside button during API call. POST to `/api/projects`. On success: trigger `confetti` from button + show success `Toast` ("Project posted! Found X matches." with `toastEnter`). Redirect to project detail page after 1.5s.
+
+--- Match Results (/app/matches/page.tsx) ---
+List all matches for the current user. Use `pageEnter` on page wrapper. Cards animate in with `staggerContainer`. Each MatchCard shows:
+- Project title and description.
+- Match score as a large percentage with the corresponding label and emoji (e.g., "72% — Good Match ⚡"). Use `scoreReveal` — the number counts up from 0 to the score when the card enters view, then pulses with a glow in the tier color.
+- "Why this match" breakdown: Top matched skills + missing skills list. Each matched skill shown as a row: "Node.js: Your level 4 × Required weight 3 = 12 pts". Skill rows use `staggerItem` entrance.
+- Action buttons: "Apply" (green, `buttonHoverGlow`) and "Dismiss" (gray, `buttonHover`). Apply triggers `successRipple` on click. On match acceptance/success, trigger `confetti` effect.
+- Status badge: PENDING (amber, `glowPulseSubtle`), ACCEPTED (green), DECLINED (red/gray).
+- Cards use `cardHover` on hover.
+- Bookmark button with `iconHover` animation.
+
+--- Bookmarks (/app/bookmarks/page.tsx) ---
+Bookmarks page. Layout: single column, `max-w-4xl mx-auto`. Two tab buttons at top: "People" and "Projects" (toggle pills with underline indicator using `layoutId` for smooth slide). Active tab: neon green underline + white text. Inactive: muted text.
+- **People tab:** Grid of bookmarked user cards (`grid-cols-1 md:grid-cols-2 gap-4`). Each card: glassmorphism, avatar (48px), name, headline, top 3 skills as pills, `cardHover`. Click navigates to public profile (`/app/profile/[userId]`). Unbookmark button (Lucide `Bookmark` filled → outlined on click, `scaleIn` reverse) top-right of each card.
+- **Projects tab:** Grid of bookmarked project cards (same `ProjectCard` component used on Help Wanted board). Unbookmark button on each.
+- **Empty states:** "People" tab empty: "You haven't bookmarked anyone yet. Explore the campus directory to find interesting people." "Projects" tab empty: "No saved projects. Browse the Help Wanted board to discover opportunities."
+- All cards enter with `staggerContainer` + `staggerItem`. Unbookmark removal animates card out with `scaleIn` in reverse (scale 1→0.8, opacity 1→0) then `layout` reflow for remaining cards.
+
+--- Project Detail (/app/projects/[projectId]/page.tsx) ---
+Full project view. Shows:
+- Title, description, desired roles as badges, required skills with weights.
+- Project owner card (name, avatar, headline, visible socials).
+- "Apply to Project" button (opens modal with `modalEnter` spring animation + optional note textarea). On submit, trigger `successRipple` from button + show `toastEnter` confirmation.
+- If current user is the project owner: show "Applicants" section below — list of applicant cards with: name, headline, match %, top skills, and Accept/Decline buttons.
+- Bookmark button.
+
+--- Settings (/app/settings/page.tsx) ---
+Account settings page. Layout: single centered column, `max-w-2xl mx-auto`. Sections wrapped in glassmorphism cards with `cardHover`, stagger entrance via `staggerContainer`. Sections:
+1. **Profile Visibility:** Toggle between CAMPUS (visible in directory) and PRIVATE (hidden from listings). Radio buttons styled as selectable cards with a neon green border on active. Show explanation text: CAMPUS = "Your profile appears in search results and the directory" / PRIVATE = "Your profile is hidden; only people with your direct link can see it."
+2. **Social Link Privacy:** List all saved social links (GitHub, LinkedIn, X, Portfolio, Other) with per-link visibility toggles (eye/eye-off icon). Same as SocialLinksEditor component but in a read-only context — clicking the toggle calls PUT `/api/users/me` to update `isVisible`. Each toggle uses a spring animation.
+3. **Email:** Display the user's college email (read-only, grayed out). Label: "Signed in as".
+4. **Danger Zone:** Red-bordered card. "Delete Account" button (danger variant, `buttonHover`). Clicking shows a confirmation Modal (`modalEnter`) with text: "This will permanently delete your profile, projects, and all data. This cannot be undone." Two buttons: "Cancel" (ghost) and "Delete My Account" (danger). On confirm, DELETE `/api/users/[userId]` then sign out and redirect to `/`.
+5. **About:** App version, link to GitHub repo, "Built for students who refuse to let their best ideas die." text.
+
+--- Notifications (shown in Navbar + dedicated dropdown) ---
+Notification bell icon in Navbar with unread count badge. Badge uses `notificationBadgePop` animation when count changes (scale bounce + green flash). Dropdown uses `dropdownEnter` animation. Shows recent notifications:
+- "Priya applied to your project 'SaaS Dashboard'" → link to project detail
+- "Your application to 'AI Study Buddy' was accepted!" → link to project (show `confetti` burst on accepted notifications)
+- "New match found: 85% match for 'Chat App'" → link to match
+Each notification item slides in with `staggerItem`. Clicking marks as read (item background subtly transitions). "Mark all read" button at top.
+
+--- App Layout (/app/app/layout.tsx) ---
+- Sidebar (fixed left, 64px wide collapsed, 240px expanded on hover/click). Sidebar expand/collapse uses `drawerSlideIn` with spring physics.
+  - Logo at top. Logo does a subtle `float` animation.
+  - Nav items: Dashboard (Lucide `LayoutDashboard`), Profile (Lucide `User`), Projects (Lucide `FolderOpen`), Matches (Lucide `Users`), Bookmarks (Lucide `Bookmark`), Settings (Lucide `Settings`). Each with an icon and label. Active state uses neon green highlight with `box-shadow: -4px 0 15px rgba(0,255,157,0.3)` (active nav item glow). Icons use `iconHover` on hover. Transition between active states with a shared layout animation (the neon indicator bar slides between items using Framer Motion `layoutId`).
+  - User avatar and name at bottom, with sign-out button.
+- Navbar (top, full width minus sidebar): Shows current page title and a search bar.
+- Main content area: Scrollable, with proper padding.
+
+============================================================================================
+SECTION 10: UI COMPONENTS — EXACT SPECIFICATIONS
+============================================================================================
+
+All UI components go in `src/components/ui/`. They must be reusable, accept proper TypeScript props, and follow the design system.
+
+Button.tsx: Variants: `primary` (neon green bg `bg-neon-green text-black font-semibold`, glow `shadow-[0_0_20px_rgba(0,255,157,0.3)]`), `secondary` (transparent, white border `border border-white/20 text-white hover:border-white/40`), `danger` (`bg-red-500/80 text-white hover:bg-red-500`), `ghost` (`bg-transparent text-white hover:bg-white/5`). Sizes: `sm` (`text-sm px-3 py-1.5 rounded-md`), `md` (`text-base px-5 py-2.5 rounded-lg`), `lg` (`text-lg px-7 py-3 rounded-lg`). Include `loading` boolean prop — when true, replace button text with a neon green spinning ring (`rotateInfinite` at 1s, `w-5 h-5 border-2 border-neon-green/20 border-t-neon-green rounded-full`) and disable the button (`pointer-events-none opacity-70`). Also accept `disabled` prop (same opacity treatment, cursor-not-allowed). All buttons are `motion.button` components with `buttonHover` (scale 1.05 hover, 0.95 tap). Primary buttons add `buttonHoverGlow` (increased glow on hover). On click, emit `successRipple` from the click point (circular green wave expanding from click coordinates, 0.6s duration, opacity 0→0.3→0). Use Lucide React icons inline when needed (accept optional `icon` prop, rendered before text at matching size).
+
+Input.tsx: Dark input field. `bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white placeholder:text-muted`. Focus: `border-neon-green ring-1 ring-neon-green/50` with a smooth 0.2s transition. On focus, the label text shifts to neon green. Include label and error message slots. Error state: border pulses red briefly using a 0.3s animation.
+
+Card.tsx: Glassmorphism card. `bg-gradient-to-br from-white/[0.07] to-white/[0.02] backdrop-blur-xl border border-white/10 rounded-xl p-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]`. MUST be a `motion.div` with `cardHover` animation (y: -8, glow shadow, border color transition on hover). Accept `className` prop for overrides.
+
+Badge.tsx: Small pill badge. Variants: `default` (white/10 bg), `success` (green), `warning` (amber), `error` (red), `founding` (gold background with gold `glowPulseSubtle` — infinite soft pulsing glow, text-shadow: `0 0 10px rgba(255,215,0,0.5)`).
+
+Modal.tsx: Full-screen overlay (`bg-black/60 backdrop-blur-sm`) with centered glassmorphism card. Use `AnimatePresence` with `modalEnter` variant (spring scale 0.95→1, opacity 0→1, y offset). Overlay fades in. Click outside to close. Escape key to close. Exit: scale down + fade.
+
+Dropdown.tsx: Dark dropdown with glassmorphism options panel. Use `dropdownEnter` animation (scale 0.95→1, y: -10→0, opacity). Support single and multi-select. Arrow key navigation. Selected items get a neon green left-border accent.
+
+Toast.tsx: Bottom-right notification toast. Use `toastEnter` variant (slides in from right with spring physics). Auto-dismiss after 5s with a shrinking progress bar at the bottom (height: 3px, starts at 100% width, shrinks to 0% over 5s using CSS `transition: width 5s linear` or Framer Motion `animate`). Bar color: neon green for success, red for error, blue for info. Variants: `success` (green left border 3px, Lucide `CheckCircle` icon), `error` (red left border, Lucide `XCircle` icon), `info` (blue left border, Lucide `Info` icon). Toast body: icon (20px) + message text (`text-sm text-white`). Close button: small X (Lucide `X`, 16px) top-right. Max 3 toasts stacked (newest at bottom, older ones shift up with `layout` animation). Toast container: `fixed bottom-4 right-4 z-50 flex flex-col gap-2`. On mobile: full-width at bottom (`left-4 right-4`).
+
+Loader.tsx: Centered spinner using a neon green spinning ring (`rotateInfinite` at 1s duration — `animate: { rotate: 360, transition: { duration: 1, repeat: Infinity, ease: "linear" } }`). Ring: `w-8 h-8 border-2 border-neon-green/20 border-t-neon-green rounded-full`. Sizes: `sm` (w-5 h-5), `md` (w-8 h-8), `lg` (w-12 h-12). Also include a `SkeletonLoader` component that renders placeholder blocks with `skeletonShimmer` (gradient sweep). Export skeleton presets for common shapes: `SkeletonCard` (rounded-xl, h-48), `SkeletonLine` (rounded, h-4, configurable width%), `SkeletonAvatar` (rounded-full, w-12 h-12), `SkeletonProfilePage` (composed: avatar + 3 lines + tag row + large block), `SkeletonProjectCard` (composed: title line + 2 body lines + tag row). All skeletons use the card glassmorphism bg with the shimmer gradient overlaid.
+
+SkillSelector.tsx (in `components/app/`): A searchable multi-select component. At the top: a search input (`placeholder="Search skills..."`, Lucide `Search` icon 16px, debounce 200ms). When search text is entered, filter the displayed skills to only those matching (case-insensitive substring match). Below: show all skills from SKILL_TAGS grouped by category — render each category as a collapsible section with a header (category name, e.g., "Frontend" — click to expand/collapse, chevron icon rotates with spring animation, `text-sm font-medium text-muted uppercase tracking-wide`). Within each category: skills displayed as toggle pill buttons in a flex-wrap row (`gap-2`). Unselected pills: `bg-white/5 border border-white/10 text-white/70 rounded-full px-3 py-1.5 text-sm`. Selected pills: `bg-neon-green/10 border-neon-green/40 text-neon-green`. Selection adds the skill to a "Selected Skills" section below the category list. Each selected skill shows: pill with name + an "×" remove button + a horizontal range slider (1–5). Slider track: `h-1.5 rounded-full bg-white/10`. Filled portion: neon green. Thumb: `w-4 h-4 rounded-full bg-neon-green shadow-[0_0_10px_rgba(0,255,157,0.3)]`. Below slider: tiny labels at each end ("1 • Beginner" left, "5 • Expert" right, `text-xs text-muted`). Show selected count: "{n}/{max} skills selected" at top-right. Accept `maxSkills` prop (default 15) and `context` prop ("profile" with levels 1–5, or "project" with weights 1–3 and labels "Nice to have"/"Important"/"Critical").
+
+SocialLinksEditor.tsx (in `components/app/`): Displays a list of social link rows — one for each platform (GitHub, LinkedIn, X, Portfolio, Other). Each row has: a platform icon, a URL text input, and a visibility toggle (eye/eye-off icon). Pre-populate if the user already has saved links. Controlled component — parent passes `socialLinks` state and `onChange` handler. Export a type `SocialLinkInput = { platform: SocialPlatform; url: string; isVisible: boolean }`.
+
+ProfileCompleteness.tsx (in `components/app/`): Displays a horizontal progress bar showing profile completeness as a percentage. Calculate from: name (+10%), headline (+10%), bio (+10%), department (+10%), semester (+5%), roles (+10%), skills (+15%), interests (+10%), at least 1 social link (+10%), avatar (+10%). Show the percentage number and a label (e.g., "75% Complete"). If < 100%, show a subtle CTA like "Add your LinkedIn to reach 85%".
+
+ApplicationCard.tsx (in `components/app/`): Displays an application with: applicant name + avatar + headline, project title, note (if any), applied date, and status badge (Pending amber, Accepted green, Declined gray). If the current user is the project owner, show Accept/Decline buttons.
+
+BookmarkButton.tsx (in `components/app/`): A heart/bookmark icon button. Toggles between filled (bookmarked) and outlined (not bookmarked). Calls POST/DELETE on `/api/bookmarks`. Accepts `targetType` and `targetId` props. Uses optimistic UI update. On bookmark: the heart icon does `scaleInBounce` (spring overshoot from scale 0.3 to 1.0) + brief neon green color flash + `successRipple` from the icon. On unbookmark: `scaleIn` in reverse.
+
+NotificationList.tsx (in `components/app/`): Renders a list of notification items with `staggerContainer` + `staggerItem` entrance. Each item shows: icon (based on type), message, timestamp (relative, e.g., "2h ago"), and read/unread state (unread items have a `borderGlow` pulse on their left edge). Clicking marks as read (subtle background color transition) and navigates to the relevant page. "Mark all read" button at top.
+
+FilterBar.tsx (in `components/app/`): A horizontal row of filter controls for the Help Wanted board and user listings. Renders as `flex flex-wrap gap-3 items-center`. Controls: Department `Dropdown` (from DEPARTMENTS constant + "All" default), Semester `Dropdown` (1–8 + "All"), Skill `Dropdown` (from SKILL_TAGS, searchable), Role `Dropdown` (from ROLE_TAGS), Availability `Dropdown` ("Any", "5+ hrs", "10+ hrs", "20+ hrs", "30+ hrs"). Sort toggle: "Newest" / "Best Match" (only when user is logged in). On mobile (`< md`), show a "Filters" button that opens a bottom sheet Modal with stacked filters. Active filter count badge on the button (e.g., "Filters (3)"). On change, call `onChange(filters)` callback to trigger API refetch. Show "Clear all" link when any filter is active. Each dropdown uses `dropdownEnter` animation. Applied filters appear as removable pills (Lucide `X` close) below the bar with `scaleIn` entrance and exit.
+
+ProjectCard.tsx (in `components/app/`): Glassmorphism card displaying a project posting. Layout: title (`text-lg font-semibold line-clamp-2`), description excerpt (`text-sm text-muted line-clamp-3`), desired roles as `Badge` pills (colored by role type), required skills as smaller pills with weight dots (● = weight level, e.g., ●●● for weight 3), project owner info (avatar 32px + name), posted date (relative, `text-xs text-muted`), applicant count ("X applicants" Lucide `Users` icon). Card uses `cardHover` animation. On click: navigate to `/app/projects/[projectId]`. `BookmarkButton` in top-right corner. If project is user's own: show "Edit" icon button. Status indicator: OPEN (green dot), IN_PROGRESS (amber dot), CLOSED (gray dot + reduced opacity overlay).
+
+MatchCard.tsx (in `components/app/`): Glassmorphism card for a match result. Layout: project title (`text-lg font-semibold`), project owner (avatar 32px + name), match score as a large animated number (`text-3xl font-bold text-neon-green`, uses `morphNumber` count up + `scoreReveal`), score breakdown section: matched skills listed as rows with "Your level X × Required weight Y = Z pts" per skill (`text-sm`), total score calculation visible. Status badge: PENDING (amber `glowPulseSubtle`), ACCEPTED (green), DECLINED (gray). Action buttons (if PENDING): "Accept" (primary, triggers `confetti` on success) and "Decline" (ghost). Each row uses `staggerItem`. Card uses `cardHover`. `BookmarkButton` in corner.
+
+ProfileForm.tsx (in `components/app/`): Multi-step editable form (same 5-step flow as onboarding but pre-populated with current user data). Steps: Identity (name, headline, bio), Academic (department, semester, availability), Skills & Roles, Interests, Social Links. Navigation: "Back" / "Next" buttons at bottom of each step. Uses `pageSlideIn` transition between steps. "Save Changes" button on last step calls PUT `/api/users/me`. Shows inline validation errors. Character counters for text fields. Live preview card on the right side (desktop only, hidden on mobile). Cancel button returns to view mode without saving.
+
+============================================================================================
+SECTION 11: CONSTANTS — STANDARDIZED DATA
+============================================================================================
+
+File: `src/lib/constants.ts` — export ALL of these as `const` arrays using `as const`:
+
+SKILL_TAGS (56 skills, grouped by category):
+Frontend: "React", "Next.js", "Vue.js", "Angular", "Svelte", "HTML/CSS", "Tailwind CSS", "JavaScript", "TypeScript"
+Backend: "Node.js", "Express", "Django", "Flask", "Spring Boot", "FastAPI", "Go", "Rust"
+Mobile: "React Native", "Flutter", "Swift", "Kotlin"
+Database: "Firebase", "MongoDB", "PostgreSQL", "MySQL", "Redis", "Supabase"
+AI/ML: "Python", "TensorFlow", "PyTorch", "scikit-learn", "OpenAI API", "LangChain"
+DevOps: "Docker", "Kubernetes", "AWS", "GCP", "Azure", "CI/CD", "Linux"
+Design: "Figma", "UI/UX", "Adobe XD", "Canva"
+Languages: "Java", "C++", "C#", "PHP", "Ruby"
+Other: "Git", "GraphQL", "REST API", "WebSockets", "Blockchain", "IoT"
+
+DEPARTMENTS: "CSE", "IT", "ECE", "EE", "ME", "CE", "BioTech", "MBA"
+
+SEMESTERS: 1, 2, 3, 4, 5, 6, 7, 8
+
+ROLE_TAGS (8 roles): "Frontend", "Backend", "Full-stack", "UI/UX", "Mobile", "ML", "DevOps", "PM"
+
+SOCIAL_PLATFORMS: "GITHUB", "LINKEDIN", "X", "PORTFOLIO", "OTHER"
+
+LOOKING_FOR_OPTIONS: "TEAMMATES", "PROJECTS", "BOTH"
+
+INTEREST_TAGS (20 interests): "AI", "SaaS", "Hackathons", "Open Source", "Startups", "Machine Learning", "Data Science", "Web3", "Blockchain", "Game Dev", "Mobile Apps", "Cloud Computing", "Cybersecurity", "IoT", "AR/VR", "Product Design", "Backend Architecture", "DevOps", "Creative Coding", "Competitive Programming"
+
+Also export a SKILL_CATEGORIES object that maps category names to their skills, for use in the SkillSelector grouped display:
+```typescript
+export const SKILL_CATEGORIES: Record<string, readonly string[]> = {
+  Frontend: ['React', 'Next.js', 'Vue.js', 'Angular', 'Svelte', 'HTML/CSS', 'Tailwind CSS', 'JavaScript', 'TypeScript'],
+  Backend: ['Node.js', 'Express', 'Django', 'Flask', 'Spring Boot', 'FastAPI', 'Go', 'Rust'],
+  Mobile: ['React Native', 'Flutter', 'Swift', 'Kotlin'],
+  Database: ['Firebase', 'MongoDB', 'PostgreSQL', 'MySQL', 'Redis', 'Supabase'],
+  'AI/ML': ['Python', 'TensorFlow', 'PyTorch', 'scikit-learn', 'OpenAI API', 'LangChain'],
+  DevOps: ['Docker', 'Kubernetes', 'AWS', 'GCP', 'Azure', 'CI/CD', 'Linux'],
+  Design: ['Figma', 'UI/UX', 'Adobe XD', 'Canva'],
+  Languages: ['Java', 'C++', 'C#', 'PHP', 'Ruby'],
+  Other: ['Git', 'GraphQL', 'REST API', 'WebSockets', 'Blockchain', 'IoT'],
+} as const;
+```
+Also export a SOCIAL_PLATFORM_META object mapping each platform to { label, icon, placeholder } — e.g., GITHUB → { label: "GitHub", icon: "github", placeholder: "https://github.com/username" }.
+
+============================================================================================
+SECTION 12: ANIMATION VARIANTS — COMPLETE LIBRARY (EXPANDED)
+============================================================================================
+
+File: `src/styles/animations.ts` — export ALL of these Framer Motion variants. This is the animation backbone of the entire app. Every variant must be production-quality with carefully tuned easing curves.
+
+--- ENTRANCE ANIMATIONS ---
+
+fadeInUp: hidden { opacity: 0, y: 40 }, visible { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] } }
+fadeInDown: hidden { opacity: 0, y: -40 }, visible { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] } }
+fadeIn: hidden { opacity: 0 }, visible { opacity: 1, transition: { duration: 0.5, ease: "easeOut" } }
+slideInLeft: hidden { opacity: 0, x: -100 }, visible { opacity: 1, x: 0, transition: { duration: 0.8, ease: [0.25, 0.1, 0.25, 1] } }
+slideInRight: hidden { opacity: 0, x: 100 }, visible { opacity: 1, x: 0, transition: { duration: 0.8, ease: [0.25, 0.1, 0.25, 1] } }
+scaleIn: hidden { opacity: 0, scale: 0.8 }, visible { opacity: 1, scale: 1, transition: { duration: 0.5, ease: [0.34, 1.56, 0.64, 1] } } // overshoot spring
+scaleInBounce: hidden { opacity: 0, scale: 0.3 }, visible { opacity: 1, scale: 1, transition: { type: "spring", stiffness: 260, damping: 20 } }
+rotateIn: hidden { opacity: 0, rotate: -10, scale: 0.9 }, visible { opacity: 1, rotate: 0, scale: 1, transition: { duration: 0.6, ease: "easeOut" } }
+flipIn: hidden { opacity: 0, rotateX: -90 }, visible { opacity: 1, rotateX: 0, transition: { duration: 0.7, ease: [0.25, 0.46, 0.45, 0.94] } }
+blurIn: hidden { opacity: 0, filter: "blur(10px)" }, visible { opacity: 1, filter: "blur(0px)", transition: { duration: 0.6, ease: "easeOut" } }
+slideUpSpring: hidden { opacity: 0, y: 80 }, visible { opacity: 1, y: 0, transition: { type: "spring", stiffness: 100, damping: 15, mass: 0.8 } }
+
+--- CONTAINER & STAGGER ANIMATIONS ---
+
+staggerContainer: hidden {}, visible { transition: { staggerChildren: 0.1, delayChildren: 0.2 } }
+staggerContainerFast: hidden {}, visible { transition: { staggerChildren: 0.05, delayChildren: 0.1 } }
+staggerContainerSlow: hidden {}, visible { transition: { staggerChildren: 0.2, delayChildren: 0.4 } }
+staggerItem: hidden { opacity: 0, y: 20 }, visible { opacity: 1, y: 0, transition: { duration: 0.4, ease: "easeOut" } }
+
+--- TEXT ANIMATIONS ---
+
+typewriter(delay): hidden { opacity: 0, y: 20 }, visible { opacity: 1, y: 0, transition: { duration: 0.8, delay, ease: "easeOut" } }
+characterReveal: For hero headings, split text into individual characters and animate each with staggerChildren: 0.03, each char does { opacity: [0,1], y: [20,0] }. Creates a wave-like text reveal.
+wordReveal: For subtitles, split text into words and animate each word with staggerChildren: 0.08, each word does { opacity: [0,1], y: [15,0], filter: ["blur(4px)", "blur(0px)"] }.
+countUp(target, duration): Animate a number from 0 to `target` over `duration` seconds using Framer Motion's `useMotionValue` + `useTransform` + `animate`. Display with `Math.round()`. Used for stats counters.
+
+--- INFINITE/LOOPING ANIMATIONS ---
+
+glowPulse: animate { boxShadow: ["0 0 20px rgba(0,255,157,0.3)", "0 0 60px rgba(0,255,157,0.6)", "0 0 20px rgba(0,255,157,0.3)"], transition: { duration: 2, repeat: Infinity, ease: "easeInOut" } }
+glowPulseSubtle: animate { boxShadow: ["0 0 10px rgba(0,255,157,0.1)", "0 0 25px rgba(0,255,157,0.25)", "0 0 10px rgba(0,255,157,0.1)"], transition: { duration: 3, repeat: Infinity, ease: "easeInOut" } }
+borderGlow: animate { borderColor: ["rgba(255,255,255,0.1)", "rgba(0,255,157,0.4)", "rgba(255,255,255,0.1)"], transition: { duration: 3, repeat: Infinity, ease: "easeInOut" } }
+orbitFloat(index): animate { x: [0, Math.sin(index*1.5)*30, 0], y: [0, Math.cos(index*1.5)*20, 0], rotate: [0, Math.sin(index)*5, 0], transition: { duration: 4+index, repeat: Infinity, ease: "easeInOut" } }
+float: animate { y: [0, -10, 0], transition: { duration: 3, repeat: Infinity, ease: "easeInOut" } }
+floatSlow: animate { y: [0, -6, 0], transition: { duration: 5, repeat: Infinity, ease: "easeInOut" } }
+pulseScale: animate { scale: [1, 1.05, 1], transition: { duration: 2, repeat: Infinity, ease: "easeInOut" } }
+shimmer: animate { backgroundPosition: ["-200% 0", "200% 0"], transition: { duration: 3, repeat: Infinity, ease: "linear" } } — use with a shimmer gradient background for loading skeletons.
+rotateInfinite: animate { rotate: 360, transition: { duration: 1, repeat: Infinity, ease: "linear" } }  — 1s per revolution for loading spinners.
+breathingGlow: animate { opacity: [0.5, 1, 0.5], scale: [0.98, 1.02, 0.98], transition: { duration: 4, repeat: Infinity, ease: "easeInOut" } } — for background blobs.
+
+--- HOVER / INTERACTION ANIMATIONS ---
+
+cardHover: whileHover { y: -8, boxShadow: "0 20px 60px rgba(0,255,157,0.15), 0 0 40px rgba(0,255,157,0.1)", borderColor: "rgba(0,255,157,0.3)", transition: { duration: 0.3, ease: "easeOut" } }
+cardHoverSubtle: whileHover { y: -4, boxShadow: "0 10px 30px rgba(0,0,0,0.3)", transition: { duration: 0.2 } }
+buttonHover: whileHover { scale: 1.05, transition: { duration: 0.2 } }, whileTap { scale: 0.95 }
+buttonHoverGlow: whileHover { scale: 1.05, boxShadow: "0 0 40px rgba(0,255,157,0.5)", transition: { duration: 0.2 } }, whileTap { scale: 0.95 }
+iconHover: whileHover { scale: 1.2, rotate: 10, transition: { type: "spring", stiffness: 300 } }, whileTap { scale: 0.9 }
+linkHover: whileHover { x: 4, color: "#00ff9d", transition: { duration: 0.2 } }
+tagHover: whileHover { scale: 1.1, boxShadow: "0 0 15px rgba(0,255,157,0.2)", transition: { duration: 0.2 } }, whileTap { scale: 0.95 }
+
+--- PAGE TRANSITION ANIMATIONS ---
+
+pageEnter: initial { opacity: 0, y: 20 }, animate { opacity: 1, y: 0, transition: { duration: 0.4, ease: "easeOut" } }, exit { opacity: 0, y: -20, transition: { duration: 0.2 } }
+pageSlideIn: initial { opacity: 0, x: 30 }, animate { opacity: 1, x: 0, transition: { duration: 0.4, ease: [0.25, 0.1, 0.25, 1] } }
+modalEnter: initial { opacity: 0, scale: 0.95, y: 10 }, animate { opacity: 1, scale: 1, y: 0, transition: { type: "spring", stiffness: 300, damping: 25 } }, exit { opacity: 0, scale: 0.95, transition: { duration: 0.15 } }
+bottomSheetEnter: initial { y: "100%" }, animate { y: 0, transition: { type: "spring", stiffness: 300, damping: 30 } }, exit { y: "100%", transition: { duration: 0.2 } }
+drawerSlideIn: initial { x: "-100%" }, animate { x: 0, transition: { type: "spring", stiffness: 300, damping: 30 } }, exit { x: "-100%", transition: { duration: 0.2 } }
+toastEnter: initial { opacity: 0, x: 100, scale: 0.9 }, animate { opacity: 1, x: 0, scale: 1, transition: { type: "spring", stiffness: 200, damping: 20 } }, exit { opacity: 0, x: 100, transition: { duration: 0.2 } }
+dropdownEnter: initial { opacity: 0, y: -10, scale: 0.95 }, animate { opacity: 1, y: 0, scale: 1, transition: { duration: 0.15, ease: "easeOut" } }, exit { opacity: 0, y: -10, scale: 0.95, transition: { duration: 0.1 } }
+
+--- SPECIAL EFFECTS ---
+
+lineDrawSVG: initial { pathLength: 0, opacity: 0 }, animate { pathLength: 1, opacity: 1, transition: { duration: 1.5, ease: "easeInOut" } } — for SVG connection lines between profile cards.
+scoreReveal(score): animate the score number from 0 to `score` with a counting animation, then pulse the final number with `scale: [1, 1.2, 1]` and a glow shadow.
+confetti: On "Application Accepted" or "Match Accepted", trigger a burst of 30-50 small colored particles (neon green, magenta, white) that spray upward from the button, arc downward with simulated gravity, and fade out. Implement with Framer Motion or a lightweight confetti library.
+successRipple: On successful actions (bookmark saved, application sent), emit a circular ripple from the click point — a `div` that scales from 0 to 3 with opacity going from 0.5 to 0. Green tint.
+skeletonShimmer: A loading skeleton with a gradient sweep animation: `background: linear-gradient(90deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.03) 100%)` with `background-size: 200%` and the shimmer animation moving it left to right infinitely.
+morphNumber: Number transitions smoothly between values using Framer Motion's `animate` on a motion value (e.g., match count changing, stats updating). Numbers "morph" rather than jump.
+notificationBadgePop: When unread count changes, the badge does `scale: [1, 1.4, 1]` with a neon green flash.
+progressBarFill: Animate the profile completeness bar width from 0 to the target percentage with `duration: 1, ease: "easeOut"` and a subtle glow on the filled portion.
+
+============================================================================================
+SECTION 13: SEED DATA — PRISMA SEED SCRIPT
+============================================================================================
+
+File: `prisma/seed.ts` — Create 3 users and 2 projects with full nested relations:
+
+User 1: Priya Sharma, priya@college.edu, Sem 5, CSE, headline: "Frontend dev • Sem 5 CSE • React lover", bio: "Frontend enthusiast building beautiful UIs. Love hackathons and startup culture.", roles: ["Frontend", "UI/UX"], availabilityHours: 15, lookingFor: BOTH, profileVisibility: CAMPUS, isFoundingMember: true, isProfileComplete: true. Skills: React(3), Tailwind CSS(4), JavaScript(4). Interests: AI, SaaS. SocialLinks: GITHUB("https://github.com/priyasharma", visible: true), LINKEDIN("https://linkedin.com/in/priyasharma", visible: true), PORTFOLIO("https://priya.dev", visible: true).
+
+User 2: Arjun Rao, arjun@college.edu, Sem 3, IT, headline: "Backend engineer • Node.js & PostgreSQL", bio: "Backend developer passionate about scalable systems. Hackathon finalist ×3.", roles: ["Backend", "DevOps"], availabilityHours: 20, lookingFor: PROJECTS, profileVisibility: CAMPUS, isFoundingMember: true, isProfileComplete: true. Skills: Node.js(4), PostgreSQL(3), Express(3). Interests: Hackathons, Backend Architecture. SocialLinks: GITHUB("https://github.com/arjunrao", visible: true), X("https://x.com/arjunrao", visible: true).
+
+User 3: Sneha Patil, sneha@college.edu, Sem 5, CSE, headline: "ML engineer • Python & TensorFlow", bio: "ML engineer who loves solving real problems with data. Published 2 papers.", roles: ["ML", "Backend"], availabilityHours: 10, lookingFor: TEAMMATES, profileVisibility: CAMPUS, isFoundingMember: true, isProfileComplete: true. Skills: Python(5), TensorFlow(3), Flask(4). Interests: Machine Learning, Data Science. SocialLinks: GITHUB("https://github.com/snehapatil", visible: true), LINKEDIN("https://linkedin.com/in/snehapatil", visible: true).
+
+Project 1 (by Priya): "Building a SaaS Dashboard", description: "Need help building a modern analytics dashboard for student startups.", desiredRoles: ["Backend", "Full-stack"]. Required skills: React(weight 3), Node.js(weight 3), PostgreSQL(weight 2).
+
+Project 2 (by Sneha): "AI Study Buddy App", description: "Building an AI-powered study companion. Need ML and frontend skills.", desiredRoles: ["Frontend", "ML"]. Required skills: Python(weight 3), TensorFlow(weight 3), React(weight 2).
+
+Application 1: Arjun applied to Project 1 with note: "I've built REST APIs at scale. Would love to help with the backend." Status: PENDING.
+
+Bookmark 1: Priya bookmarked User 3 (Sneha) — targetType: USER.
+Bookmark 2: Arjun bookmarked Project 2 — targetType: PROJECT.
+
+Notification 1: For Priya — type: "APPLICATION_RECEIVED", payload: { projectId: project1.id, applicantName: "Arjun Rao", applicantId: user2.id }.
+
+Add to package.json: `"prisma": { "seed": "ts-node --compiler-options {\"module\":\"CommonJS\"} prisma/seed.ts" }`
+
+============================================================================================
+SECTION 14: SEO & METADATA
+============================================================================================
+
+In `src/app/layout.tsx`, export a `metadata` object:
+- title: "MergeMe — Find Your Perfect Project Teammate on Campus"
+- description: "Campus-only builder directory & Help Wanted board. Match by skills, roles, semester, and department. No good project idea dies because of team mismatch."
+- keywords: ["team finder", "hackathon", "developer matching", "campus", "student projects", "find teammates", "project collaboration"]
+- openGraph: title, description, url: "https://mergeme.vercel.app", siteName: "MergeMe", images: [{ url: "/og-image.png", width: 1200, height: 630 }], type: "website"
+- twitter: card: "summary_large_image", title: "MergeMe — Find Your Dev Teammate", description: "Campus-only builder directory. Browse profiles, discover projects, apply in one click."
+
+============================================================================================
+SECTION 15: ENVIRONMENT VARIABLES
+============================================================================================
+
+Create `.env.example` with:
+```
+DATABASE_URL="postgresql://user:password@localhost:5432/mergeme"
+NEXTAUTH_URL=http://localhost:3000
+NEXTAUTH_SECRET=your-random-secret-key-here
+GOOGLE_CLIENT_ID=your-google-client-id
+GOOGLE_CLIENT_SECRET=your-google-client-secret
+```
+
+Create `.gitignore` that includes: .env.local, .env*.local, .env, node_modules, .next, prisma/migrations, *.tsbuildinfo.
+
+============================================================================================
+SECTION 16: SECURITY REQUIREMENTS
+============================================================================================
+
+Implement ALL of these — do not skip any:
+1. College email gate: NextAuth signIn callback checks email.endsWith('@college.edu').
+2. Route protection: middleware.ts protects /app/* routes.
+3. API authentication: Every API route calls getServerSession and returns 401 if null.
+4. Ownership verification: PUT/DELETE on users checks session.user.id === userId. PUT/DELETE on projects checks project.createdById === session.user.id.
+5. Match integrity: Matches are ONLY created server-side in the POST /api/projects route. No client-side match creation.
+6. Skill limit: API validation rejects if skills.length > 20.
+8. Input validation: Validate all inputs (title length, description length, skill level range 1-5, weight range 1-3, semester range 1-8).
+9. Environment variables: Never expose secrets to the client. All sensitive operations happen in API routes (server-side).
+10. Privacy enforcement: API routes must respect `profileVisibility` — users with PRIVATE visibility are excluded from listing results. Social links with `isVisible: false` are never returned in public-facing API responses.
+11. Application ownership: Only the project owner can accept/decline applications. Only the applicant can see their own application details.
+
+============================================================================================
+SECTION 17: PERFORMANCE REQUIREMENTS
+============================================================================================
+
+1. Landing page: Use static generation where possible. Lazy-load below-fold sections using Next.js `dynamic()` with `{ ssr: false }`.
+2. Images: Use Next.js `<Image>` component with `priority` on hero images, lazy loading for everything else.
+3. Fonts: Load via `next/font/google` — Inter and Outfit — to avoid layout shift.
+4. Animations: Only animate `transform` and `opacity` properties (GPU-accelerated). Use `will-change` CSS hints on animated elements.
+5. Database: Use Prisma `select` for partial reads where full objects aren't needed. Use `take`/`skip` for pagination. Use database indexes (already defined in schema).
+6. Bundle: Tree-shake Framer Motion by importing only what's needed (`import { motion, useInView } from 'framer-motion'`).
+7. Targets: LCP < 2s, FID < 100ms, CLS < 0.1, animations at 60fps, bundle < 200KB gzipped.
+
+============================================================================================
+SECTION 18: RESPONSIVE DESIGN — MOBILE-FIRST BREAKPOINT SPECIFICATIONS
+============================================================================================
+
+The entire application MUST be fully responsive. Build mobile-first — default styles target mobile (< 768px), then add `md:` (768px+) and `lg:` (1024px+) overrides. Every page, component, and layout must work seamlessly from 320px (small phones) to 1440px+ (large desktops) with NO horizontal overflow or broken layouts at any width.
+
+Breakpoints (Tailwind defaults):
+- Default (base): < 768px — phones (320px–767px)
+- `md:` 768px+ — tablets and small laptops
+- `lg:` 1024px+ — desktops and large screens
+- `xl:` 1280px+ — large desktops (optional, for extra breathing room)
+
+### Global Responsive Rules
+
+1. **Touch targets:** All interactive elements (buttons, links, toggles, dropdowns) must be at least 44×44px on mobile. Use `min-h-[44px] min-w-[44px]` or adequate padding.
+2. **No horizontal overflow:** Use `overflow-x-hidden` on the body/root. Never use fixed pixel widths that would overflow on small screens.
+3. **Max content width:** Main content areas use `max-w-7xl mx-auto px-4 md:px-6 lg:px-8` for consistent gutter spacing.
+4. **Font scaling:** Hero heading `text-3xl sm:text-4xl md:text-5xl lg:text-7xl`, Section headings `text-2xl sm:text-3xl md:text-5xl`. Body stays `text-base`.
+5. **Spacing scaling:** Section padding `py-16 md:py-24`, card padding `p-4 md:p-6`, gaps `gap-4 md:gap-6 lg:gap-8`.
+6. **Images:** Always use `width: 100%` or Next.js `<Image>` with `fill` + `object-cover`. Never fixed pixel dimensions without a responsive wrapper.
+7. **Hover vs touch:** Use `@media (hover: hover)` or Tailwind's `hover:` which auto-degrades. For mobile, rely on `:active` state feedback instead of hover. Framer Motion `whileHover` should be paired with `whileTap` for touch.
+
+### Landing Page Responsive Behavior
+
+**HeroSection:**
+- Mobile: Full-width padding (`px-4`). Heading `text-3xl`. Subtitle `text-base`. CTA button full-width (`w-full md:w-auto`). FloatingTags collapse into a horizontally auto-scrolling strip below the CTA (`flex overflow-x-auto gap-3 scrollbar-hide`).
+- Desktop: Centered content, heading `text-7xl`, tags orbit around content absolutely positioned.
+
+**ProblemSection:**
+- Mobile: Developer cards stack vertically (`flex-col`). Red X icon between them (centered). Stats counter row becomes `flex-col gap-4` (stacked) or `grid grid-cols-1 sm:grid-cols-3 gap-4`.
+- Desktop: Side-by-side cards (`flex-row gap-8`). Stats in a single row.
+
+**FeaturesSection:**
+- Mobile: Feature cards in a single column (`grid-cols-1 gap-4`). Profile cards with connection line stack vertically (line becomes vertical or hidden on mobile, replaced with a match score badge between cards).
+- Desktop: 2×2 grid for feature cards (`md:grid-cols-2 gap-6`). Side-by-side profile cards with horizontal SVG connection line.
+
+**MatchingShowcase:**
+- Mobile: Formula display cards are full-width with horizontal scroll if needed for long formulas. Match tier legend stacks vertically. Step-by-step rows use smaller font and tighter padding.
+- Desktop: Full-width card layout with comfortable spacing.
+
+**FinalCTA:**
+- Mobile: CTA button full-width. Trust bar items stack vertically or wrap (`flex-wrap`). Footer links stack.
+- Desktop: CTA inline button, trust bar items in a single row.
+
+### App Layout Responsive Behavior
+
+**Sidebar:**
+- Mobile (< 768px): Hidden by default. Hamburger menu icon in the top-left of the Navbar. Clicking it opens a full-height slide-in drawer (from left) with the sidebar content. Overlay behind it. Close on link click or overlay click. Use Framer Motion AnimatePresence for enter/exit.
+- Tablet (768px–1023px): Collapsed sidebar — icon-only rail (64px wide). Hover/click reveals labels.
+- Desktop (1024px+): Full sidebar (240px) always visible.
+- Implementation: Use state + a `useMobileMenu` hook that checks `window.innerWidth`. Apply `lg:ml-[240px] md:ml-[64px] ml-0` to the main content wrapper.
+
+**Navbar:**
+- Mobile: Hamburger icon (left), page title (center), notification bell + user avatar (right). Search bar is hidden — reveal with a search icon tap (expands full-width).
+- Desktop: Full-width. Page title left, search bar center, notification bell + user avatar right.
+
+**Main Content Area:**
+- Mobile: Full-width with `px-4 py-4`. Single-column layout for all content.
+- Desktop: `px-6 lg:px-8 py-6`. Multi-column layouts as specified per page.
+
+### Per-Page Responsive Specifications
+
+**Dashboard (/app):**
+- Mobile: Single-column stack. Stats row wraps into a 2×2 grid (`grid-cols-2 gap-3`). Each dashboard section (notifications, recommended projects, matches, applications, bookmarks, recent projects) stacks vertically with horizontal-scroll carousels for cards where applicable. All "View all" links are full-width buttons.
+- Desktop: Stats in a single row. Sections use 2-column layout where appropriate (e.g., matches left, projects right).
+
+**Profile (/app/profile):**
+- Mobile: Single-column. Avatar + name + headline stacked center. Social links as icon buttons in a row. Skills and interests wrap `flex-wrap`. Privacy settings section full-width. Edit form fields stack vertically. ProfileCompleteness bar full-width.
+- Desktop: 2-column — left column (avatar, name, social links), right column (bio, skills, interests, availability, badges).
+
+**Public Profile (/app/profile/[userId]):**
+- Same responsive layout as Profile above but without edit controls. Bookmark button is a floating icon (fixed bottom-right on mobile, inline on desktop).
+
+**Help Wanted Board (/app/projects):**
+- Mobile: FilterBar becomes a "Filters" button that opens a full-screen bottom sheet/modal with all filter dropdowns stacked vertically. Apply/clear buttons at bottom. Project cards in a single column (`grid-cols-1`). Floating action button fixed at bottom-right (56px circle with `+` icon).
+- Tablet: 2-column grid for project cards (`md:grid-cols-2`). FilterBar visible inline.
+- Desktop: FilterBar horizontal inline. Project cards in 2-3 column grid (`lg:grid-cols-3`).
+
+**Create Project (/app/projects/new):**
+- Mobile: Full-width form, single-column. Skills/roles selectors full-width. Submit button full-width and sticky at bottom (`sticky bottom-0 bg-dark p-4`).
+- Desktop: Centered form with `max-w-2xl mx-auto`. Submit button right-aligned.
+
+**Match Results (/app/matches):**
+- Mobile: MatchCards stack in a single column. Skill breakdown rows use smaller text. Action buttons stack vertically (Apply full-width above Dismiss full-width). Score is displayed prominently at the top of each card.
+- Desktop: Cards in a 2-column grid. Action buttons side-by-side.
+
+**Project Detail (/app/projects/[projectId]):**
+- Mobile: Single-column. Title, description, roles/skills full-width. Owner card full-width. Apply button full-width at bottom (sticky). If owner: applicant cards stack vertically.
+- Desktop: 2-column — main content (left, 2/3), owner card + apply (right sidebar, 1/3).
+
+**Onboarding (/auth/onboarding):**
+- Mobile: Full-screen wizard. Each step takes the full viewport. Navigation buttons at bottom (sticky, full-width). Skill selector pills use 2-column grid. Social links form fields stack vertically. Live profile preview card scrolls below the form fields.
+- Desktop: Centered card (`max-w-2xl mx-auto`). Step indicator at top. Live preview beside the form (side-by-side on step 5).
+
+**Login (/auth/login):**
+- Mobile: Glassmorphism card is nearly full-width (`mx-4`). Sign-in button full-width.
+- Desktop: Centered card with `max-w-md mx-auto`.
+
+**Notifications Dropdown (Navbar):**
+- Mobile: Instead of a dropdown, tapping the bell navigates to a full-screen notifications page. Or, the dropdown becomes a bottom sheet (slides up, max 60vh).
+- Desktop: Dropdown panel under the bell icon, `max-w-sm` width, max 5 items visible with scroll.
+
+**Modals (all modals — apply to project, confirm delete, etc.):**
+- Mobile: Full-screen modal (100% width + height), slide-up from bottom, with a top handle/close button.
+- Desktop: Centered overlay modal with `max-w-lg mx-auto`, glassmorphism, click-outside to close.
+
+### Component-Level Responsive Notes
+
+| Component           | Mobile Behavior                                                           | Desktop Behavior                        |
+| ------------------- | ------------------------------------------------------------------------- | --------------------------------------- |
+| `SkillSelector`     | 2-col pill grid, sliders full-width, scrollable list                      | 3-4 col grid, inline sliders            |
+| `SocialLinksEditor` | Platform icons stacked, URL input full-width, toggle icon right-aligned   | Inline rows: icon + input + toggle      |
+| `ProfileForm`       | Step-by-step with prev/next at bottom, full-width fields                  | All steps visible or tabbed, max-w form |
+| `FilterBar`         | "Filters" button → bottom sheet modal with stacked dropdowns              | Horizontal row of inline dropdowns      |
+| `ProjectCard`       | Full-width, compact: title + 2-line desc + skills row (horizontal scroll) | Fixed-width in grid, full description   |
+| `MatchCard`         | Full-width, score prominent at top, vertical action buttons               | Grid card, buttons inline               |
+| `ApplicationCard`   | Full-width, stacked layout, buttons full-width                            | Inline layout, buttons side by side     |
+| `BookmarkButton`    | 44×44px touch target, bottom-right float if on profile pages              | Inline icon button                      |
+| `NotificationList`  | Full-page or sheet, items take full width                                 | Dropdown list, max-width constrained    |
+| `Toast`             | Full-width at bottom of screen, slides up                                 | Fixed bottom-right corner, auto-width   |
+| `Modal`             | Full-screen bottom sheet                                                  | Centered overlay, max-w-lg              |
+| `Dropdown`          | Full-width below trigger, may become bottom sheet for long lists          | Inline popup                            |
+
+### Testing Requirements
+
+Test on these viewport widths at minimum:
+- 320px (iPhone SE / small Android)
+- 375px (iPhone 12/13/14 standard)
+- 414px (iPhone Pro Max)
+- 768px (iPad portrait / tablet)
+- 1024px (iPad landscape / small laptop)
+- 1280px (standard laptop)
+- 1440px (large desktop)
+
+Verify: no horizontal scroll, no text overflow, no overlapping elements, all touch targets ≥ 44px, all forms usable, all modals accessible, sidebar drawer works, filter bottom sheet works.
+
+============================================================================================
+SECTION 19: HOOKS — CUSTOM REACT HOOKS
+============================================================================================
+
+useProfile.ts: Fetches and caches the current user's profile (including socialLinks) from /api/users/[userId]. Returns { user, isLoading, error, mutate }.
+useProjects.ts: Fetches projects list with filter support. Accepts filter params (skill, role, department, semester). Returns { projects, isLoading, error, mutate }.
+useMatches.ts: Fetches matches for current user from /api/matches. Returns { matches, isLoading, error, acceptMatch, declineMatch }.
+useBookmarks.ts: Fetches user's bookmarks from /api/bookmarks. Returns { bookmarks, isLoading, toggleBookmark, isBookmarked(targetType, targetId) }.
+useNotifications.ts: Fetches notifications from /api/notifications. Returns { notifications, unreadCount, isLoading, markAsRead, markAllRead }.
+useApplications.ts: Fetches user's applications (sent + received). Returns { sentApplications, receivedApplications, isLoading, applyToProject, updateApplicationStatus }.
+useScrollAnimation.ts: Custom hook that wraps useInView from Framer Motion. Returns a ref and isInView boolean. Accepts options for once, margin, threshold.
+
+============================================================================================
+FINAL NOTES
+============================================================================================
+
+- Build EVERY file listed. Do not leave any file as a stub or placeholder.
+- Every component must have complete, working JSX/TSX with proper Tailwind classes.
+- Every API route must have complete request handling with error cases.
+- The Prisma schema must be complete and ready for `npx prisma migrate dev`.
+- The seed script must work with `npx prisma db seed`.
+- All TypeScript types must be properly defined — no `any` types except where explicitly unavoidable.
+- The website must be fully responsive: mobile-first layout with breakpoints at `md:` (768px) and `lg:` (1024px). Follow SECTION 18 for exact per-page responsive behavior. Every page must work from 320px to 1440px+ with no horizontal overflow.
+- On mobile: sidebar becomes a hamburger-triggered drawer, filter bars collapse into a modal, modals become full-screen or bottom sheets, cards stack single-column, FABs become fixed floating buttons.
+- Use proper loading states (Loader component) and error states throughout the application.
+- The landing page must look stunning — dark theme, glassmorphism, neon accents, smooth animations. It should feel premium and modern on BOTH mobile and desktop.
+- The application pages must be clean, functional, and intuitive with the same dark aesthetic carried through across all screen sizes.
+- Touch targets must be at least 44×44px on mobile. All hover effects should gracefully degrade on touch devices.
+
+Build everything now. Start with the configuration files, then the database schema, then the core libraries, then the API routes, then the components, then the pages. Make it complete.

@@ -1,0 +1,220 @@
+MergeMe — Startup MVP Spec (Personal Profile + Socials + Expanded Features)
+Generated: March 1, 2026
+
+================================================================================
+PRODUCT POSITIONING
+================================================================================
+MergeMe is a campus-only builder directory + “help wanted” board that prioritizes strong personal profiles and fast, trustworthy discovery (skills, roles, socials, proof-of-work), then matches people ↔ projects with a transparent scoring breakdown.
+
+================================================================================
+MVP (MUST SHIP) — FEATURE LIST
+================================================================================
+P0: Identity, Trust, Personal Profile
+- Campus-only authentication (Google OAuth) + email domain allowlist gate
+- Personal profile (public within campus by default):
+  - Name, avatar
+  - Headline (e.g., “Full-stack dev • Sem 5 CSE”)
+  - Bio
+  - Semester + department
+  - Roles (multi-select): Frontend, Backend, Full-stack, UI/UX, Mobile, ML, DevOps, PM
+  - Availability (hours/week) + “Looking for” (teammates / project / both)
+  - Skills with proficiency levels (1–5)
+  - Interests tags
+  - Proof-of-work/social links:
+    - GitHub, LinkedIn, X, Portfolio + “Other” links
+  - Profile preview + profile completeness meter (simple %)
+  - Privacy controls:
+    - Per-link show/hide
+    - Profile visibility toggle (Campus/Public-within-campus vs Private)
+- Public profile route (shareable URL inside campus)
+
+P0: Discovery + Filtering
+- People directory with filters:
+  - Semester, department
+  - Skill (at least one)
+  - Role
+  - Availability
+  - Sort: best match / recently active
+- Profile cards show:
+  - Headline, top skills, roles
+  - Social icons (only if enabled/visible)
+
+P0: Projects (“Help Wanted”)
+- Create project post:
+  - Title, description
+  - Desired roles
+  - Required skills with weights (1–3)
+  - Status: OPEN / IN_PROGRESS / CLOSED
+- Projects board with filters:
+  - Skill, role, status
+
+P0: Matching + Actions (keep simple but real)
+- Match scoring (transparent):
+  - Weighted overlap: required skills × user skill levels, normalized to %
+  - Show “why” breakdown: top matched skills + missing skills
+- One primary action path (recommended MVP):
+  - Users apply to projects (optional note)
+  - Project owner accepts/declines applicants
+- In-app notifications feed:
+  - Applied / accepted / declined
+
+P0: Bookmarks + Basic Activity
+- Save/bookmark people and projects
+- “Last active” timestamp (update on login / key actions)
+
+================================================================================
+V1 (AFTER MVP) — MORE FEATURES THAT FIT THE PRODUCT
+================================================================================
+- Invite flow (project owner invites a person directly)
+- Lightweight outreach assist (no chat):
+  - Contact card + template outreach message that uses the person’s visible socials
+- Team formation inside a project:
+  - Accepted applicants become “team members”
+- Recommendations:
+  - “Projects for you” (skills/roles-based)
+  - “People for your project” (role/skill-based)
+- Reporting/moderation:
+  - Report profile/project; soft-delete + audit log
+- Email notifications (optional):
+  - Accept/decline + invites
+- Verification signals:
+  - “Profile complete” badge
+  - “Founding member” badge
+  - (Later) optional GitHub enrichment (repos count, pinned project links)
+
+================================================================================
+CORE USER FLOWS (STEP-BY-STEP)
+================================================================================
+Flow A — New User → Activated (“profile + first action”)
+1) Landing → Join
+2) Google sign-in → campus email gate
+3) Onboarding wizard:
+   - Step 1: Name, headline, bio
+   - Step 2: Semester, department, roles, availability, “Looking for”
+   - Step 3: Skills + levels
+   - Step 4: Interests
+   - Step 5: Social links (GitHub/LinkedIn/X/Portfolio/Other) + per-link privacy toggles + preview
+4) Redirect to “People” or “Projects” based on “Looking for”
+5) User bookmarks 1 profile OR applies to 1 project = activation event
+
+Flow B — Returning User → Main Loop
+1) App home shows: recommended projects + saved items + notifications
+2) Browse/filter → open profile/project
+3) Apply / accept / save
+4) Update profile (skills/availability) → better matches
+
+Flow C — Project Owner → Gets Applicants
+1) Create project with required skills + desired roles
+2) View “Recommended People” ranked by match
+3) Applicants arrive → accept/decline
+4) When enough accepted → set project IN_PROGRESS
+
+Flow D — Applicant applies → Gets accepted
+1) Open project detail → Apply (optional note)
+2) Appears in owner’s applicant list
+3) Owner accepts → applicant receives in-app notification
+4) Both see accepted state; next steps show visible socials (LinkedIn/GitHub/etc.)
+
+================================================================================
+MATCHING (MVP-FRIENDLY AND EXPLAINABLE)
+================================================================================
+- Score per project: weighted overlap of required skills with user skills + level scaling
+- Output:
+  - Match percentage
+  - “Top matched skills” list + “Missing skills” list
+- Prioritize clarity and trust over complex ML
+
+================================================================================
+DATA MODEL (MINIMUM)
+================================================================================
+User
+- id, name, email, image
+- headline, bio
+- semester, department
+- roles (string array or join table)
+- availabilityHours
+- lookingFor (enum: TEAMMATES | PROJECTS | BOTH)
+- isProfileComplete, isFoundingMember
+- profileVisibility (enum: CAMPUS | PRIVATE)
+- lastActiveAt, createdAt
+
+UserSkill
+- userId, name, level
+
+UserInterest
+- userId, name
+
+SocialLink
+- userId
+- platform (enum: GITHUB | LINKEDIN | X | PORTFOLIO | OTHER)
+- url
+- isVisible (boolean)
+
+Project
+- ownerId, title, description, status
+- desiredRoles (array)
+- createdAt
+
+RequiredSkill
+- projectId, name, weight
+
+Application
+- projectId, userId, note
+- status (PENDING | ACCEPTED | DECLINED)
+
+Bookmark
+- userId
+- targetType (USER | PROJECT)
+- targetId
+
+Notification
+- userId, type, payload, readAt, createdAt
+
+================================================================================
+API (MINIMAL ENDPOINTS)
+================================================================================
+Auth
+- NextAuth
+
+Users
+- GET /api/users
+  - filters: semester, department, skill, role, availability
+  - supports sort: bestMatch / recentlyActive
+- GET /api/users/:id
+  - campus-visible profile
+- PUT /api/users/me
+  - updates profile + skills + interests + socials + privacy
+
+Projects
+- GET /api/projects
+  - filters: status, skill, role
+- POST /api/projects
+  - create project + compute recommended people
+- GET /api/projects/:id
+
+Applications
+- POST /api/projects/:id/apply
+- PUT /api/applications/:id
+  - owner accept/decline
+
+Bookmarks
+- POST /api/bookmarks
+- DELETE /api/bookmarks
+
+Notifications
+- GET /api/notifications
+- POST /api/notifications/read
+
+================================================================================
+UI SCREENS (MINIMAL)
+================================================================================
+- / (landing)
+- /auth/login
+- /auth/onboarding (wizard + profile preview)
+- /app (dashboard: recommended + notifications + quick actions)
+- /app/profile (edit profile including socials + privacy)
+- /app/profile/:userId (campus-only public profile)
+- /app/projects (board)
+- /app/projects/new
+- /app/projects/:projectId (detail; apply; applicants if owner)
+- /app/settings (privacy + account)
